@@ -364,12 +364,12 @@ enum CombinedDiagnosticReport {
         out.append("")
         out.append("Capture beside ScreenLingo, steady translation, growth and early start (2.8.0; whole-session counts):")
         out.append("")
-        out.append("| | s read beside ScreenLingo | s paused for ScreenLingo | stuck OCR reads (longest ms) | translations not drawn again | growing subtitles used at a sentence end | required share of final first readings |")
-        out.append("|---|---|---|---|---|---|---|")
+        out.append("| | s read beside ScreenLingo | s paused for ScreenLingo | stuck OCR reads (longest ms) | frames arrived, nothing read (2.8.1) | translations not drawn again | growing subtitles used at a sentence end | required share of final first readings |")
+        out.append("|---|---|---|---|---|---|---|---|")
         for (i, session) in selected.enumerated() {
             let c = session.counters
             let target = c["specTargetMilli", default: 0]
-            out.append("| \(labels[i]) | \(c["ownWindowSharedSeconds", default: 0]) | \(c["ownWindowPausedSeconds", default: 0]) | \(c["captureReadStuck", default: 0]) (\(c["captureReadStuckMaxMs", default: 0])) | \(c["translationHeld", default: 0]) | \(c["growthSentenceReleases", default: 0]) | \(target > 0 ? "\(target / 10)%" : "–") |")
+            out.append("| \(labels[i]) | \(c["ownWindowSharedSeconds", default: 0]) | \(c["ownWindowPausedSeconds", default: 0]) | \(c["captureReadStuck", default: 0]) (\(c["captureReadStuckMaxMs", default: 0])) | \(c["captureNotReading", default: 0]) | \(c["translationHeld", default: 0]) | \(c["growthSentenceReleases", default: 0]) | \(target > 0 ? "\(target / 10)%" : "–") |")
         }
         out.append("")
         out.append("Text blocks per confirmed reading (2.5.5; whole-session counts):")

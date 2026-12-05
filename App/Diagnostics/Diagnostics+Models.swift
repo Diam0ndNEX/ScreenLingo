@@ -173,6 +173,7 @@ struct Stats: Equatable {
     var specLearnMatches = 0 // 2.6.5
     var specLearnedMilli = 0 // 2.6.5 (latest learned limit x 1000)
     var earlyStartByLearning = 0 // 2.6.5
+    var captureNotReading = 0 // 2.8.1
     var ownWindowSharedSeconds = 0 // 2.8.0: capture ran beside ScreenLingo's window
     var ownWindowPausedSeconds = 0 // 2.8.0: capture paused for ScreenLingo's own screen
     var captureReadStuck = 0 // 2.8.0: episodes of an OCR read running over 5 s

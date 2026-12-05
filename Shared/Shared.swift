@@ -2,11 +2,12 @@
 import Foundation
 
 enum AppVersion {
-    static let version = "2.8.0"
-    static let build = 134
+    static let version = "2.8.1"
+    static let build = 135
     static var full: String { "v\(version) (build \(build))" }
     // Newest first. Add a line here each time you bump the version.
     static let changelog: [(String, String)] = [
+        ("2.8.1", "Build 135: Three additions to keep translating beside ScreenLingo (switch Capture beside ScreenLingo, default on). The quick first read now also ignores text inside ScreenLingo's own window. A frame whose shape is not the screen's (portrait against landscape) is paused, because ScreenLingo's window could be anywhere in it. Status lines say when capture is paused because ScreenLingo fills the screen (after 3 s) and when screen frames arrive but none are read for 8 s, with a new report column. Nothing was compiled for iOS or run on a device before the GitHub Actions build; unverified."),
         ("2.8.0", "Build 134: Translation keeps going on iPad beside ScreenLingo, a subtitle is shown once, growing subtitles and new text wait less. Four new switches in Experimental features, all on by default. Keep translating beside ScreenLingo: in Split View, Stage Manager or Slide Over the capture no longer stops while ScreenLingo is visible; it reads the rest of the screen and skips the text in ScreenLingo window, and pauses only when ScreenLingo fills almost the whole screen. A capture whose text reading has been stuck for 5 s now says so. Keep the translation steady: another reading of the shown subtitle is still translated, but not drawn again when its translation says the same; a changed number or negation or a clearly longer reading is always shown. Use a growing subtitle at its sentence end: a subtitle that ends a sentence is used at once, and the wait is at most 0.6 s (was 0.9 s). Translate ahead more when it is cheap: hidden early translations start when 70 percent of first readings were final on a fast device, 80 percent otherwise (was 90). The report has a new table for all four. Nothing was compiled or run before the GitHub Actions build; every effect is UNVERIFIED until a device test. No speed claims."),
         ("2.7.2", "Build 133: CI check fixed for builds on main. New repository README: what the app does, the two modes, how to install, Diagnostics, folders and how to develop. The old release notes moved unchanged to docs/history. The app itself is unchanged from 2.7.1. Nothing was compiled or run before the GitHub Actions build."),
         ("2.7.1", "Build 132: Fix for the app freezing and being closed by the system on iPad. In 2.7.0 the Translate screen measured its own scrolling area to choose one or two columns; that width depended on the columns themselves, so the layout switched back and forth without end and the app stopped responding (iPad crash logs: watchdog 0x8BADF00D in the Translate screen layout). The width is now measured on the whole page and the two-column switch has a 60 point gap. Translation, OCR, confirmation and the models are unchanged. Nothing was compiled or run before the GitHub Actions build; the fix is UNVERIFIED until it runs on the iPad."),
@@ -251,6 +252,9 @@ struct Config: Codable, Equatable {
     var pixelManyLines: Bool? = nil
     /// 2.8.0 (nil: unknown or switch off): ScreenLingo's own window as screen fractions [x, y, width, height], top left.
     var ownWindow: [Double]? = nil
+    /// 2.8.1: the screen (as the person sees it) is wider than tall; frames of the other shape are paused while
+    /// ownWindow is set. Nil from an older app: the 2.8.0 rule.
+    var screenLandscape: Bool? = nil
 }
 
 /// Keeps the old memory context exactly unchanged unless a genuinely

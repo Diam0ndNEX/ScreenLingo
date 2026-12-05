@@ -6,16 +6,16 @@ Status: rewritten for 2.3.9 (build 116), re-read against the code for 2.4.0 (bui
 <!-- sizes:start -->
 | Main file | Lines (rounded to 50) | Part files |
 |---|---|---|
-| App/TranslatorEngine.swift | 1350 | 32 |
+| App/TranslatorEngine.swift | 1350 | 33 |
 | App/Diagnostics.swift | 750 | 10 |
-| BroadcastExtension/SampleHandler.swift | 650 | 5 |
+| BroadcastExtension/SampleHandler.swift | 650 | 6 |
 | App/TranslationMemoryStore.swift | 450 | 10 |
 | App/DiagnosticArchive.swift | 400 | 11 |
 | App/SettingsViews.swift | 400 | 2 |
 | App/DiagnosticsDashboard.swift | 350 | 5 |
 | App/ModeTranslationService.swift | 300 | 3 |
 | App/TestRunViews.swift | 250 | 2 |
-| Shared/TranslationSystem.swift | 200 | 14 |
+| Shared/TranslationSystem.swift | 200 | 15 |
 <!-- sizes:end -->
 Since 2.5.0 there are two translation modes, Legacy and Low Latency. Hybrid Recovery was removed; `Shared/TranslationSystem+Coordinator.swift` (`ModeCoordinator`) and `App/ModeTranslationService.swift` serve Low Latency only. Test folders and scripts keep their old names (`Tests/ThreeModes`, `scripts/test_three_modes.py`, `compare_three_modes.py`) because `build.yml` names them.
 Biggest remaining: TranslatorEngine (stored properties, `init`, test-pinned members) and `process` (391 lines, one function, left whole on purpose).

@@ -143,6 +143,7 @@ extension Diagnostics {
             "specLearnMatches": s.specLearnMatches,
             "specLearnedMilli": s.specLearnedMilli,
             "earlyStartByLearning": s.earlyStartByLearning,
+            "captureNotReading": s.captureNotReading,
             "ownWindowSharedSeconds": s.ownWindowSharedSeconds,
             "ownWindowPausedSeconds": s.ownWindowPausedSeconds,
             "captureReadStuck": s.captureReadStuck,

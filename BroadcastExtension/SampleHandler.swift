@@ -247,6 +247,7 @@ class SampleHandler: RPBroadcastSampleHandler {
         // pauses the capture; only a window covering most of the screen does. The app sends no window when the switch is off.
         guard !cfg.paused, !OwnWindowCapture.pausesAll(visible: cfg.appInterfaceVisible == true, window: cfg.ownWindow,
                                                         rotated: (cfg.rot ?? 0) != 0) else { pausedSkipped += 1; return }
+        if ownWindowShapeMismatch(sampleBuffer, cfg) { pausedSkipped += 1; return } // 2.8.1: frame shape is not the screen's
         // v2.0.0 G1: a pixel-identical frame after the confirmation dwell is
         // the second identical read; it replaces a second OCR pass.
         if cfg.pixelConfirmation == true, pendingPixelRead != nil,
@@ -400,7 +401,7 @@ class SampleHandler: RPBroadcastSampleHandler {
         if cfg.legacyHeadStart == true, !focusEnabled, cfg.fastOCR != true, boost != 2, candidateCount == 0,
            frameLikelyNewText, !headStartHeld(cfg), freeMB() > 20, headStart.shouldRunPrePass() {
             let began = CFAbsoluteTimeGetCurrent()
-            if let fast = fastPass(img, cfg, y0, y1) {
+            if let fast = fastPass(img, cfg, y0, y1).map({ ownWindowFiltered($0, cfg) }), !fast.isEmpty { // 2.8.1: own window cut out
                 headStartPrePassMs = (CFAbsoluteTimeGetCurrent() - began) * 1000
                 headStartPrePasses += 1
                 let key = fast.map(\.t).joined(separator: "\n")
@@ -432,9 +433,7 @@ class SampleHandler: RPBroadcastSampleHandler {
             }
         }
         // 2.8.0 (ownWindowCapture): text inside ScreenLingo's own window is never read.
-        if cfg.appInterfaceVisible == true, let own = OwnWindowCapture.valid(cfg.ownWindow) {
-            lines = lines.filter { !OwnWindowCapture.excludes(x: $0.x, yFromBottom: $0.y, window: own) }
-        }
+        lines = ownWindowFiltered(lines, cfg) // 2.8.1: the 2.8.0 filter, now shared with the quick read
         // A successful contrast retry is a successful read too. Otherwise the
         // old empty streak could clear the caption after just one later miss.
         let lineBounds = lines.map { (center: $0.y, height: $0.h, confidence: $0.confidence ?? 0) }

@@ -368,6 +368,7 @@ final class Diagnostics: ObservableObject {
         counters["specLearnMatches"] = s.specLearnMatches
         counters["specLearnedMilli"] = s.specLearnedMilli
         counters["earlyStartByLearning"] = s.earlyStartByLearning
+        counters["captureNotReading"] = s.captureNotReading
         counters["ownWindowSharedSeconds"] = s.ownWindowSharedSeconds
         counters["ownWindowPausedSeconds"] = s.ownWindowPausedSeconds
         counters["captureReadStuck"] = s.captureReadStuck

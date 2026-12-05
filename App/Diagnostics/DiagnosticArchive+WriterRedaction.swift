@@ -32,7 +32,7 @@ extension DiagnosticExportWriter {
                 "speculative_session_created", "speculative_stop_requested", "speculative_stop_released",
                 "warmup_source_unresolved", "warmup_predicted_source", "warmup_preempted",
                 "model_batch_first_30s", "legacy_batch_committed", "legacy_idle_started", "legacy_idle_completed",
-                "legacy_idle_deferred", "app_interface_visible", "external_capture_period", "app_started", "capture_config_changed",
+                "legacy_idle_deferred", "app_interface_visible", "external_capture_period", "capture_not_reading", "app_started", "capture_config_changed",
                 "capture_idle", "capture_live", "capture_paused", "capture_frozen",
                 "legacy_queued_speculation_superseded", "legacy_speculation_low_confidence",
                 "growing_caption_held", "legacy_speculation_growing",

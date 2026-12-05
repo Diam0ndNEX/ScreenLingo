@@ -75,6 +75,7 @@ extension TranslatorEngine {
             }
             lastCaptureOrientation = orientation
         }
+        noteCaptureFrames(p, connected: !wasAlive) // 2.8.1: frames arrive but none are read
         if p.kind == "ping" { noteCaptureReadBusy(p.readBusyMs); syncConfig(); return }          // keeps the extension's settings fresh
         handleContent(p, receivedAt: now)
     }

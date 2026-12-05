@@ -21,6 +21,7 @@ extension TranslatorEngine {
         evaluateSwitchGuards()
         publishCaptureStatus()
         refreshOwnWindow() // 2.8.0
+        ownWindowStatusTick() // 2.8.1
         let alive = Date().timeIntervalSince(lastPacketDate) < 5
         let thermalState = ProcessInfo.processInfo.thermalState
         if lastThermalSyncState != thermalState {
@@ -133,6 +134,7 @@ extension TranslatorEngine {
         guard visible != appInterfaceVisible else { return }
         appInterfaceVisible = visible
         sentOwnWindow = visible ? currentOwnWindow() : nil // 2.8.0: sent with the settings below
+        v281.sentScreenLandscape = (visible && sentOwnWindow != nil) ? currentScreenLandscape() : nil // 2.8.1
         rotRev += 1 // Reject packets produced before the visibility boundary.
         invalidatePending()
         diag.noteRuntimeState(visible ? "app_interface_visible" : "external_capture_period")
@@ -202,7 +204,8 @@ extension TranslatorEngine {
                            extraReadReasons: TranslationHotPathAB.confirmationReadReasons ? true : nil,
                            dropDuplicateLines: TranslationHotPathAB.ocrDuplicateFilter ? true : nil,
                            pixelManyLines: TranslationHotPathAB.pixelManyLines ? true : nil,
-                           ownWindow: appInterfaceVisible ? sentOwnWindow : nil))
+                           ownWindow: appInterfaceVisible ? sentOwnWindow : nil,
+                           screenLandscape: appInterfaceVisible ? v281.sentScreenLandscape : nil)) // 2.8.1
     }
 
     /// Invalidate suspended work before changing language, capture state, or settings.

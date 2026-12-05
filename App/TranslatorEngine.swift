@@ -785,6 +785,7 @@ final class TranslatorEngine: ObservableObject {
     var firstReadings = FirstReadingBook() // 2.6.5
     var translationStability = TranslationStability() // 2.8.0
     var sentOwnWindow: [Double]? // 2.8.0: ScreenLingo's window as last sent to the capture
+    var v281 = V281EngineState() // 2.8.1 (TranslatorEngine+OwnWindowStatus.swift)
     var captureReadStuck = false // 2.8.0: the capture's OCR read has been running for long
     var specPacket: Packet?
     var currentSpeculativeText: String?
