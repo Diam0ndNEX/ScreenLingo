@@ -771,6 +771,44 @@ import Foundation
         }
 
         print("Diagnostic percentile, privacy, correlation, compatibility and comparison passed")
+        checkCaptionLog()
+    }
+
+    /// 2.8.2: the caption log section shows input, output, outcome and timing; it is safe for Markdown tables.
+    static func checkCaptionLog() {
+        let t0 = Date(timeIntervalSince1970: 1_800_000_000)
+        func entry(_ s: Double, _ outcome: CaptionLogOutcome, _ source: String, _ translation: String, total: Int? = nil,
+                   onScreen: String? = nil, confidence: Double? = nil, memory: Bool? = nil) -> CaptionLogEntry {
+            var e = CaptionLogEntry(date: t0.addingTimeInterval(s), mode: "legacy", outcome: outcome.rawValue, languages: "pt→en",
+                                    source: source, translation: translation, version: "v2.8.2 (build 136)")
+            e.totalMs = total; e.onScreen = onScreen; e.ocrConfidence = confidence; e.memory = memory
+            if outcome == .shown { e.ocrMs = 40; e.confirmMs = 120; e.queueMs = 5; e.translateMs = 300 }
+            return e
+        }
+        let entries = [
+            entry(65, .heldSameTranslation, "Tia Cassipsl", "Aunt Cassipsl", onScreen: "Aunt Cassipsi"),
+            entry(0, .shown, "Olá | mundo\nsegunda linha", "Hello | world", total: 900, confidence: 0.42),
+            entry(61, .shown, "Tia Cassipsi", "Aunt Cassipsi", total: 450, memory: true),
+            entry(70, .droppedFragment, "Tia", "Aunt")
+        ]
+        let text = CaptionLogReport.lines(entries).joined(separator: "\n")
+        precondition(text.contains("## 10. Caption log (2.8.2)"), "caption log heading")
+        precondition(text.contains("| shown | 2 |") && text.contains("| kept: same translation | 1 |") && text.contains("| dropped: fragment | 1 |"), "outcome counts")
+        precondition(text.contains("Shown from memory: 1 of 2.") && text.contains("under 50 % confidence: 1."), "summary")
+        precondition(text.contains("| 0:00 | legacy | shown | 900 | 0.42 | Olá ¦ mundo / segunda linha | Hello ¦ world |"), "first row, pipes and newlines escaped")
+        precondition(text.contains("| 1:05 | legacy | kept: same translation |  |  | Tia Cassipsl | Aunt Cassipsl | Aunt Cassipsi |"), "kept row shows what stayed on screen")
+        let slowIndex = text.range(of: "Slowest shown captions:")!.lowerBound
+        let first = text[slowIndex...].range(of: "| 0:00 | legacy | 900 |")!.lowerBound
+        let second = text[slowIndex...].range(of: "| 1:01 | legacy | 450 |")!.lowerBound
+        precondition(first < second, "slowest first")
+        precondition(CaptionLogReport.lines([]).isEmpty, "no section without captions")
+        let long = String(repeating: "a", count: 500)
+        precondition(CaptionLogReport.cell(long).count == CaptionLogReport.maximumCellCharacters + 1, "long cells are cut")
+        let many = (0..<(CaptionLogReport.maximumRows + 5)).map { entry(Double($0), .shown, "s\($0)", "t\($0)", total: 100) }
+        precondition(CaptionLogReport.lines(many).contains { $0.contains("first \(CaptionLogReport.maximumRows) of \(CaptionLogReport.maximumRows + 5)") }, "row cap")
+        let decoded = try! JSONDecoder().decode(CaptionLogEntry.self, from: JSONEncoder().encode(entries[0]))
+        precondition(decoded == entries[0], "entries round-trip")
+        print("2.8.2 caption log report passed")
     }
 }
 
