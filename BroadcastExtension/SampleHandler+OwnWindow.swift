@@ -25,6 +25,8 @@ extension SampleHandler {
     /// first read too.
     func ownWindowFiltered(_ lines: [OCRLine], _ cfg: Config) -> [OCRLine] {
         guard cfg.appInterfaceVisible == true, let own = OwnWindowCapture.valid(cfg.ownWindow), !lines.isEmpty else { return lines }
-        return lines.filter { !OwnWindowCapture.excludes(x: $0.x, yFromBottom: $0.y, window: own) }
+        let kept = lines.filter { !OwnWindowCapture.excludes(x: $0.x, yFromBottom: $0.y, window: own) }
+        ownWindowLinesDropped += lines.count - kept.count // 2.8.2
+        return kept
     }
 }

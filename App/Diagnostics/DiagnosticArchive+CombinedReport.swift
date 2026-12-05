@@ -182,7 +182,7 @@ enum CombinedDiagnosticReport {
 
     static func markdown(_ sessions: [DiagnosticSessionExport], version: String, build: Int,
                          generatedAt: Date, runs: [RunReportInfo] = [],
-                         flagged: [FlaggedCaptionNote] = []) -> String {
+                         flagged: [FlaggedCaptionNote] = [], captions: [CaptionLogEntry] = []) -> String {
         let ordered = sessions.sorted { $0.startedAt < $1.startedAt }
         let selected = Array(ordered.prefix(maximumSessions))
         let labels = selected.indices.map { "S\($0 + 1)" }
@@ -191,9 +191,11 @@ enum CombinedDiagnosticReport {
         out.append("# ScreenLingo test report")
         out.append("")
         out.append("App \(version) build \(build) · generated \(generatedAt.ISO8601Format()) · \(selected.count) session(s)")
-        out.append("Boundary: first OCR sighting → PiP enqueue (not physical display). " + (flagged.isEmpty
+        out.append("Boundary: first OCR sighting → PiP enqueue (not physical display). " + (flagged.isEmpty && captions.isEmpty
             ? "Metadata only: no subtitle, OCR or translated text."
-            : "Metadata only, except section 9: it includes the text of \(flagged.count) caption(s) that the app flagged by itself (setting: Include flagged captions' text in reports)."))
+            : captions.isEmpty
+            ? "Metadata only, except section 9: it includes the text of \(flagged.count) caption(s) that the app flagged by itself (setting: Include caption text in reports)."
+            : "Metadata only, except section 9 (\(flagged.count) flagged caption(s)) and section 10 (caption log, \(captions.count) caption(s)), which include subtitle and translated text (setting: Include caption text in reports)."))
         out.append("")
         // 2.6.0: the verdict comes first, so the reader sees what looks wrong before any table.
         out.append("## 0. Verdict and flags")
@@ -364,12 +366,12 @@ enum CombinedDiagnosticReport {
         out.append("")
         out.append("Capture beside ScreenLingo, steady translation, growth and early start (2.8.0; whole-session counts):")
         out.append("")
-        out.append("| | s read beside ScreenLingo | s paused for ScreenLingo | stuck OCR reads (longest ms) | frames arrived, nothing read (2.8.1) | translations not drawn again | growing subtitles used at a sentence end | required share of final first readings |")
-        out.append("|---|---|---|---|---|---|---|---|")
+        out.append("| | s read beside ScreenLingo | s paused for ScreenLingo | stuck OCR reads (longest ms) | frames arrived, nothing read (2.8.1) | lines dropped in ScreenLingo's window (2.8.2) | frames paused: shape not the screen's (2.8.2) | translations not drawn again | growing subtitles used at a sentence end | required share of final first readings |")
+        out.append("|---|---|---|---|---|---|---|---|---|---|")
         for (i, session) in selected.enumerated() {
             let c = session.counters
             let target = c["specTargetMilli", default: 0]
-            out.append("| \(labels[i]) | \(c["ownWindowSharedSeconds", default: 0]) | \(c["ownWindowPausedSeconds", default: 0]) | \(c["captureReadStuck", default: 0]) (\(c["captureReadStuckMaxMs", default: 0])) | \(c["captureNotReading", default: 0]) | \(c["translationHeld", default: 0]) | \(c["growthSentenceReleases", default: 0]) | \(target > 0 ? "\(target / 10)%" : "–") |")
+            out.append("| \(labels[i]) | \(c["ownWindowSharedSeconds", default: 0]) | \(c["ownWindowPausedSeconds", default: 0]) | \(c["captureReadStuck", default: 0]) (\(c["captureReadStuckMaxMs", default: 0])) | \(c["captureNotReading", default: 0]) | \(c["ownWindowLinesDropped", default: 0]) | \(c["ownWindowShapePaused", default: 0]) | \(c["translationHeld", default: 0]) | \(c["growthSentenceReleases", default: 0]) | \(target > 0 ? "\(target / 10)%" : "–") |")
         }
         out.append("")
         out.append("Text blocks per confirmed reading (2.5.5; whole-session counts):")
@@ -510,7 +512,7 @@ enum CombinedDiagnosticReport {
             out.append("")
             out.append("## 9. Flagged captions (text)")
             out.append("")
-            out.append("The app flagged these captions by itself from numbers (see the quality table); they are the only subtitle text in this report. \(flagged.count) note(s), newest last; the phone keeps at most 200 for 14 days. A flag is a reason to read the caption, not proof of a wrong translation.")
+            out.append("The app flagged these captions by itself from numbers (see the quality table); section 10 has every caption of these runs. \(flagged.count) note(s), newest last; the phone keeps at most 200 for 14 days. A flag is a reason to read the caption, not proof of a wrong translation.")
             for (index, note) in flagged.sorted(by: { $0.date < $1.date }).prefix(60).enumerated() {
                 out.append("")
                 out.append("\(index + 1). \(note.date.ISO8601Format()) · \(note.version) · flags: \(note.flags.joined(separator: ", "))")
@@ -519,6 +521,10 @@ enum CombinedDiagnosticReport {
                 }
                 out.append("   - **shown:** \(note.original.replacingOccurrences(of: "\n", with: " ")) → \(note.translated.replacingOccurrences(of: "\n", with: " "))")
             }
+        }
+        if !captions.isEmpty { // 2.8.2
+            out.append("")
+            out.append(contentsOf: CaptionLogReport.lines(captions))
         }
         return out.joined(separator: "\n")
     }

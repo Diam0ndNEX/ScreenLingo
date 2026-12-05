@@ -26,6 +26,8 @@ extension TranslatorEngine {
         let window = appInterfaceVisible ? currentOwnWindow() : nil
         if window != sentOwnWindow {
             sentOwnWindow = window
+            // 2.8.2: the report's events show which window was cut out (screen fractions, top left).
+            diag.log(window.map { "Own window sent: x \($0[0]), y \($0[1]), w \($0[2]), h \($0[3])" } ?? "Own window cleared")
             syncConfig()
         }
         guard diag.enabled, captureAlive, appInterfaceVisible, flag("suppressOwnInterface", true) else { return }

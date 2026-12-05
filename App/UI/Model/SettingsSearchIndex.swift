@@ -34,7 +34,7 @@ enum SettingsSearchIndex {
         SettingsSearchEntry(label: "Finish the caption being translated", page: .experimental, pageTitle: "Experimental features"),
         SettingsSearchEntry(label: "Give up on hung translations sooner", page: .experimental, pageTitle: "Experimental features"),
         SettingsSearchEntry(label: "Growing subtitles settle before translation", page: .experimental, pageTitle: "Experimental features"),
-        SettingsSearchEntry(label: "Include flagged captions' text in reports", page: .experimental, pageTitle: "Experimental features"),
+        SettingsSearchEntry(label: "Include caption text in reports", page: .experimental, pageTitle: "Experimental features"),
         SettingsSearchEntry(label: "Incremental translation recovery", page: .experimental, pageTitle: "Experimental features"),
         SettingsSearchEntry(label: "Independent capture heartbeat", page: .experimental, pageTitle: "Experimental features"),
         SettingsSearchEntry(label: "Keep the caption steady", page: .experimental, pageTitle: "Experimental features"),

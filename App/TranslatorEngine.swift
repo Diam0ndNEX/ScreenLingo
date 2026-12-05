@@ -785,6 +785,7 @@ final class TranslatorEngine: ObservableObject {
     var firstReadings = FirstReadingBook() // 2.6.5
     var translationStability = TranslationStability() // 2.8.0
     var sentOwnWindow: [Double]? // 2.8.0: ScreenLingo's window as last sent to the capture
+    var v282 = V282EngineState() // 2.8.2 (TranslatorEngine+CaptionLog.swift)
     var v281 = V281EngineState() // 2.8.1 (TranslatorEngine+OwnWindowStatus.swift)
     var captureReadStuck = false // 2.8.0: the capture's OCR read has been running for long
     var specPacket: Packet?
@@ -1109,7 +1110,10 @@ final class TranslatorEngine: ObservableObject {
         clearTask = nil
         guard !frozen, (!paused || manualMode),
               CandidateValidity.isCurrent(timing.packet?.candidateID, active: activeCandidateID, enabled: flag("steadyCaptions", true), allowLegacy: true) else { return false }
-        if activeTranslationSystem == .legacy, PipelineSafety.isRecentFragment(text, of: original, age: Date().timeIntervalSince(lastShowDate)) { return false }
+        if activeTranslationSystem == .legacy, PipelineSafety.isRecentFragment(text, of: original, age: Date().timeIntervalSince(lastShowDate)) {
+            logCaption(.droppedFragment, text, result, timing: timing) // 2.8.2
+            return false
+        }
         let proposedStyle = pipStyle
         if activeTranslationSystem != .legacy, showing,
            pip.isShowingIdenticalFrame(original: text, translated: result,
@@ -1117,6 +1121,7 @@ final class TranslatorEngine: ObservableObject {
                                       style: proposedStyle) {
             lastShowReusedFrame = true
             if diag.enabled { diag.s.identicalFrameHolds += 1 } // 2.2.1 (E9)
+            logCaption(.heldIdentical, text, result, timing: timing) // 2.8.2
             lastTextDate = Date()
             if timing.packet?.candidateID == activeCandidateID { activeCandidatePresented = true }
             replayDeferredConfirmedIfPossible()
@@ -1129,6 +1134,7 @@ final class TranslatorEngine: ObservableObject {
             if decision != .show {
                 lastShowReusedFrame = true
                 if diag.enabled { if decision == .holdVariant { diag.s.displayHeldVariant += 1 } else { diag.s.displayHeldFlip += 1 } }
+                logCaption(decision == .holdVariant ? .heldOtherReading : .heldFlipBack, text, result, timing: timing) // 2.8.2
                 lastTextDate = Date()
                 if timing.packet?.candidateID == activeCandidateID { activeCandidatePresented = true }
                 replayDeferredConfirmedIfPossible()
@@ -1142,6 +1148,7 @@ final class TranslatorEngine: ObservableObject {
            translationStability.holds(source: text, translation: result, now: ProcessInfo.processInfo.systemUptime) {
             lastShowReusedFrame = true
             if diag.enabled { diag.s.translationHeld += 1 }
+            logCaption(.heldSameTranslation, text, result, timing: timing) // 2.8.2
             lastTextDate = Date()
             if timing.packet?.candidateID == activeCandidateID { activeCandidatePresented = true }
             replayDeferredConfirmedIfPossible()
@@ -1155,6 +1162,7 @@ final class TranslatorEngine: ObservableObject {
             status = "Frame preparation failed – keeping the previous subtitle. Tap Retry."
             diag.notePipelineDecision(candidate: timing.packet?.candidateID,
                 frameIndex: timing.packet?.frames, stage: "pip_enqueue", reason: "enqueue_failed")
+            logCaption(.renderFailed, text, result, timing: timing) // 2.8.2
             return false
         }
         original = text
@@ -1181,6 +1189,7 @@ final class TranslatorEngine: ObservableObject {
             rendering: presented.timeIntervalSince(renderStart) * 1000,
             total: total, requestsSaved: timing.savedRequests)
         diag.trace(packet?.candidateID, stage: "enqueued", detail: "PiP frame prepared in \(Int(latency.last.rendering)) ms; physical presentation unmeasured")
+        logCaption(.shown, text, result, timing: timing) // 2.8.2: input, output and timing of this caption
         if packet?.candidateID == activeCandidateID {
             activeCandidatePresented = true
         }

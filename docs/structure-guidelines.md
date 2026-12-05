@@ -6,11 +6,11 @@ Status: rewritten for 2.3.9 (build 116), re-read against the code for 2.4.0 (bui
 <!-- sizes:start -->
 | Main file | Lines (rounded to 50) | Part files |
 |---|---|---|
-| App/TranslatorEngine.swift | 1350 | 33 |
+| App/TranslatorEngine.swift | 1350 | 34 |
 | App/Diagnostics.swift | 750 | 10 |
 | BroadcastExtension/SampleHandler.swift | 650 | 6 |
 | App/TranslationMemoryStore.swift | 450 | 10 |
-| App/DiagnosticArchive.swift | 400 | 11 |
+| App/DiagnosticArchive.swift | 400 | 12 |
 | App/SettingsViews.swift | 400 | 2 |
 | App/DiagnosticsDashboard.swift | 350 | 5 |
 | App/ModeTranslationService.swift | 300 | 3 |

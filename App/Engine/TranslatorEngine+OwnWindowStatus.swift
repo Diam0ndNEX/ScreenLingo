@@ -51,6 +51,10 @@ extension TranslatorEngine {
     /// Every packet: frames received against OCR passes and paused frames.
     func noteCaptureFrames(_ p: Packet, connected: Bool) {
         if connected { v281.readWatch.clear(); v281.notReadingAnnounced = false }
+        if diag.enabled { // 2.8.2: extension totals for the report
+            if let n = p.ownWindowLinesDropped { diag.s.ownWindowLinesDropped = n }
+            if let n = p.ownWindowShapePaused { diag.s.ownWindowShapePaused = n }
+        }
         guard TranslationHotPathAB.ownWindowCapture, let passes = p.passes else { return }
         let stuck = v281.readWatch.observe(frames: p.frames, passes: passes, paused: p.pausedSkipped ?? 0,
                                            intervalSeconds: (p.effectiveOCRIntervalMs ?? 0) / 1000,

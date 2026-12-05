@@ -2,11 +2,12 @@
 import Foundation
 
 enum AppVersion {
-    static let version = "2.8.1"
-    static let build = 135
+    static let version = "2.8.2"
+    static let build = 136
     static var full: String { "v\(version) (build \(build))" }
     // Newest first. Add a line here each time you bump the version.
     static let changelog: [(String, String)] = [
+        ("2.8.2", "Build 136: Diagnostics can now show input and output. Every translated caption is logged on this device with what OCR read, what the translator returned, what the app did with it (shown, kept because the translation was the same, kept as another reading, dropped as a fragment) and its timing, OCR confidence and quality flags. A test report gets section 10, the caption log, with outcome counts, the slowest captions and the full list. The setting is now called Include caption text in reports (default on, never in a private session, kept at most 14 days). The report also shows which ScreenLingo window was cut out, how many lines were dropped inside it and how many frames were paused for their shape. Nothing was compiled for iOS or run on a device before the GitHub Actions build."),
         ("2.8.1", "Build 135: Three additions to keep translating beside ScreenLingo (switch Capture beside ScreenLingo, default on). The quick first read now also ignores text inside ScreenLingo's own window. A frame whose shape is not the screen's (portrait against landscape) is paused, because ScreenLingo's window could be anywhere in it. The no-redraw rule of 2.8.0 is stricter: a translation where a translated word changed (for example he and she) is always shown; only words copied from the subtitle, like a misread name, may differ. Status lines say when capture is paused because ScreenLingo fills the screen (after 3 s) and when screen frames arrive but none are read for 8 s, with a new report column. Nothing was compiled for iOS or run on a device before the GitHub Actions build; unverified."),
         ("2.8.0", "Build 134: Translation keeps going on iPad beside ScreenLingo, a subtitle is shown once, growing subtitles and new text wait less. Four new switches in Experimental features, all on by default. Keep translating beside ScreenLingo: in Split View, Stage Manager or Slide Over the capture no longer stops while ScreenLingo is visible; it reads the rest of the screen and skips the text in ScreenLingo window, and pauses only when ScreenLingo fills almost the whole screen. A capture whose text reading has been stuck for 5 s now says so. Keep the translation steady: another reading of the shown subtitle is still translated, but not drawn again when its translation says the same; a changed number or negation or a clearly longer reading is always shown. Use a growing subtitle at its sentence end: a subtitle that ends a sentence is used at once, and the wait is at most 0.6 s (was 0.9 s). Translate ahead more when it is cheap: hidden early translations start when 70 percent of first readings were final on a fast device, 80 percent otherwise (was 90). The report has a new table for all four. Nothing was compiled or run before the GitHub Actions build; every effect is UNVERIFIED until a device test. No speed claims."),
         ("2.7.2", "Build 133: CI check fixed for builds on main. New repository README: what the app does, the two modes, how to install, Diagnostics, folders and how to develop. The old release notes moved unchanged to docs/history. The app itself is unchanged from 2.7.1. Nothing was compiled or run before the GitHub Actions build."),
@@ -197,6 +198,10 @@ struct Packet: Codable {
     var extraReadReasons: [Int]? = nil
     /// 2.8.0, heartbeat pings only: how long the OCR read now running has taken, in milliseconds (nil: no read running).
     var readBusyMs: Double? = nil
+    /// 2.8.2 (whole-broadcast totals): OCR lines dropped inside ScreenLingo's own window, and frames paused because
+    /// their shape was not the screen's.
+    var ownWindowLinesDropped: Int? = nil
+    var ownWindowShapePaused: Int? = nil
 }
 
 /// App → extension (sent back over the same localhost link)

@@ -251,8 +251,8 @@ struct ExperimentalFeaturesView: View {
                     explanation: "New in 2.8.0, default on. Early translations stay hidden until the subtitle is confirmed. The app starts them when the first reading is usually the final text. When a translation call is fast on this device (half of them under 0.15 s), it is enough that 70 % of first readings were final; otherwise 80 %. Off: 90 %, as in 2.6.5.",
                     enabled: $costAwareEarlyStart)
                 ExperimentalOption(
-                    title: "Include flagged captions' text in reports",
-                    explanation: "New in 2.6.0, default on. ScreenLingo checks every shown caption by itself (the same sentence shown again, the same sentence rewritten, a translation equal to the source, a number that went missing, an unusual length, a repeated word). A caption with such a flag is saved on this device as text: at most 200, removed after 14 days, never saved in a private session. When you export a test report, the text of the flagged captions from those runs is added as the last section, so the wording can be judged. Nothing else in a report contains subtitle text. Off: nothing is saved and reports stay numbers only.",
+                    title: "Include caption text in reports",
+                    explanation: "Default on. Since 2.8.2 every translated caption is logged on this device with what OCR read, what the translator returned, what the app did with it (shown, kept, dropped) and its timing, so a test report shows input and output side by side (section 10). Captions the app flags by itself (the same sentence shown again or rewritten, a translation equal to the source, a missing number, an unusual length, a repeated word) are also listed on their own (section 9). Kept at most 14 days (caption log: newest 10 000 captions; flagged: 200), never saved in a private session, and only leaves the device inside a report you export. Off: nothing is saved and reports contain no subtitle text.",
                     enabled: $flaggedCaptionText)
                 ExperimentalOption(
                     title: "Independent capture heartbeat",

@@ -31,6 +31,7 @@ class SampleHandler: RPBroadcastSampleHandler {
     private var heartbeatFrames = 0
     /// 2.8.0: when the OCR read now running began (behind `heartbeatLock`, never the OCR lock); nil between reads.
     private var readBeganUptime: Double?
+    var ownWindowLinesDropped = 0, ownWindowShapePaused = 0 // 2.8.2: whole-broadcast totals (SampleHandler+OwnWindow.swift)
     private var lastSendUptime = ProcessInfo.processInfo.systemUptime
     private var candidateKey = ""
     private var sentKey = ""
@@ -247,7 +248,7 @@ class SampleHandler: RPBroadcastSampleHandler {
         // pauses the capture; only a window covering most of the screen does. The app sends no window when the switch is off.
         guard !cfg.paused, !OwnWindowCapture.pausesAll(visible: cfg.appInterfaceVisible == true, window: cfg.ownWindow,
                                                         rotated: (cfg.rot ?? 0) != 0) else { pausedSkipped += 1; return }
-        if ownWindowShapeMismatch(sampleBuffer, cfg) { pausedSkipped += 1; return } // 2.8.1: frame shape is not the screen's
+        if ownWindowShapeMismatch(sampleBuffer, cfg) { pausedSkipped += 1; ownWindowShapePaused += 1; return } // 2.8.1: frame shape is not the screen's
         // v2.0.0 G1: a pixel-identical frame after the confirmation dwell is
         // the second identical read; it replaces a second OCR pass.
         if cfg.pixelConfirmation == true, pendingPixelRead != nil,
@@ -644,6 +645,10 @@ class SampleHandler: RPBroadcastSampleHandler {
                 packet.headStartMissed = headStartMissed
                 packet.headStartPrePassMs = prePassMs
                 packet.extraReadReasons = reasons
+            }
+            if config.ownWindow != nil || ownWindowLinesDropped > 0 || ownWindowShapePaused > 0 { // 2.8.2
+                packet.ownWindowLinesDropped = ownWindowLinesDropped
+                packet.ownWindowShapePaused = ownWindowShapePaused
             }
             return try? JSONEncoder().encode(packet)
         }

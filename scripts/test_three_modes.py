@@ -196,8 +196,8 @@ for field in ('pixelArmed', 'focusRediscoveries', 'confirmReads', 'confirmPixelR
     declaration = re.search(r'var ' + field + r': (Bool|Int|Double)\? = nil', shared)
     assert declaration, field + ' must be an optional number or flag (no text) so older builds ignore it'
 assert 'privacy: "metadataOnly"' in diagnostics and 'textCapture: false' in diagnostics
-assert 'static let version = "2.8.1"' in shared and 'static let build = 135' in shared
-assert read('project.yml').count('"2.8.1"') == 3 and read('project.yml').count('"135"') == 3
+assert 'static let version = "2.8.2"' in shared and 'static let build = 136' in shared
+assert read('project.yml').count('"2.8.2"') == 3 and read('project.yml').count('"136"') == 3
 assert '("2.4.0", "Build 117:' in shared and '("2.3.9", "Build 116:' in shared and '("2.5.0", "Build 118:' in shared
 print('v2.4.0 source contracts passed: deferral (default off since 2.5.1, Legacy only), unchanged OCR and confirmation evidence, forced re-read, direct model call, metadata-only diagnostics, version')
 
@@ -328,7 +328,7 @@ print('v2.5.2 source contracts passed: finish the running caption (switch, Legac
 # ---- 2.5.3: Legacy head start off by default (device data). ----
 assert 'LegacyV251Defaults.pinHeadStartDefault(defaults)' in work and 'defaults.set(false, forKey: "legacyHeadStartPinned")' in v251
 assert 'defaults.removeObject(forKey: "legacyHeadStart")' in v251 and 'static let v253AppliedKey = "legacyV253DefaultsApplied"' in v251
-assert 'static let version = "2.8.1"' in shared and 'static let build = 135' in shared and '("2.5.3", "Build 121:' in shared
+assert 'static let version = "2.8.2"' in shared and 'static let build = 136' in shared and '("2.5.3", "Build 121:' in shared
 print('v2.5.3 source contracts passed: head start off by default, saved value reset once, version')
 
 # ---- 2.5.4: pixel check for up to 24 lines, early translation judged on caption lines, report rows. ----
@@ -351,7 +351,7 @@ assert 'if p.pixelArmed == true, TranslationHotPathAB.deferArmedSpeculation {' i
 eager254 = read_source('TranslatorEngine')
 assert 'func speculationJudgedLines(' in eager254 and 'guard TranslationHotPathAB.captionLineSpeculation, activeTranslationSystem == .legacy' in eager254
 assert 'Why a first reading got no early translation (2.5.4' in archive
-assert 'static let version = "2.8.1"' in shared and 'static let build = 135' in shared and '("2.5.4", "Build 122:' in shared
+assert 'static let version = "2.8.2"' in shared and 'static let build = 136' in shared and '("2.5.4", "Build 122:' in shared
 print('v2.5.4 source contracts passed: pixel check 24 lines (per-line tolerance), early translation judged on caption lines, switches, report rows, version')
 
 
@@ -369,7 +369,7 @@ assert function(engine, 'extractTexts') == old_extract, 'extractTexts stays the 
 assert '@AppStorage("captionJoin") private var captionJoin = true' in experimental and experimental.count('"captionJoin"') == 2
 assert archive.count('"captionJoinAB"') == 2 and 'v255ReportLabels' in archive
 assert 'captionMultiBlock' in archive and 'Text blocks per confirmed reading (2.5.5' in archive
-assert 'static let version = "2.8.1"' in shared and 'static let build = 135' in shared and '("2.5.5", "Build 123:' in shared
+assert 'static let version = "2.8.2"' in shared and 'static let build = 136' in shared and '("2.5.5", "Build 123:' in shared
 print('v2.5.5 source contracts passed: subtitle text blocks joined, switch, counters, report rows, version')
 
 # ---- 2.5.6: a growing subtitle settles before it is translated (Legacy). ----
@@ -389,7 +389,7 @@ assert intake256.index('rejectsDisplayedFragment') < intake256.index('holdGrowin
 assert 'growthReset()' in engine and 'var captionGrowth = CaptionGrowthTracker()' in read('App/TranslatorEngine.swift')
 assert '@AppStorage("growthSettle") private var growthSettle = true' in experimental and experimental.count('"growthSettle"') == 2
 assert archive.count('"growthSettleAB"') == 2 and 'v256ReportLabels' in archive and 'Growing subtitles (2.5.6' in archive
-assert 'static let version = "2.8.1"' in shared and 'static let build = 135' in shared and '("2.5.6", "Build 124:' in shared
+assert 'static let version = "2.8.2"' in shared and 'static let build = 136' in shared and '("2.5.6", "Build 124:' in shared
 print('v2.5.6 source contracts passed: growing subtitles settle, switch, counters, report rows, version')
 
 # ---- 2.6.0: translation recovers when it stops. ----
@@ -409,7 +409,7 @@ assert 'try await session.translations(from: reqs)' in batches260 and 'session.t
 assert 'var modelStall = ModelStallLimit()' in read('App/TranslatorEngine.swift') and 'var stallLadder = StallLadder()' in read('App/TranslatorEngine.swift')
 assert '@AppStorage("stallWatchdog") private var stallWatchdog = true' in experimental and experimental.count('"stallWatchdog"') == 2
 assert archive.count('"stallWatchdogAB"') == 2 and 'v260ReportLabels' in archive and 'Stalls (2.6.0' in archive
-assert 'static let version = "2.8.1"' in shared and 'static let build = 135' in shared and '("2.6.0", "Build 125:' in shared
+assert 'static let version = "2.8.2"' in shared and 'static let build = 136' in shared and '("2.6.0", "Build 125:' in shared
 print('v2.6.0 source contracts passed: stall watchdog, switch, counters, report rows, version')
 
 # ---- 2.6.0: automatic quality signals and memory miss classification (measurement only). ----
@@ -423,7 +423,7 @@ store260 = read('App/Diagnostics/FlaggedCaptionStore.swift')
 assert 'static let maximumNotes = 200' in store260 and 'static let keepDays = 14.0' in store260
 assert 'guard FlaggedCaptionStore.includeInReports, !flag("privateSession", false) else { return }' in read_source('TranslatorEngine')
 assert '@AppStorage("flaggedCaptionText") private var flaggedCaptionText = true' in experimental
-assert 'Flagged captions (text)' in archive and 'flagged: flagged)' in archive and 'FlaggedCaptionStore.includeInReports' in read_source('Diagnostics')
+assert 'Flagged captions (text)' in archive and 'flagged: flagged, captions: captions)' in archive and 'FlaggedCaptionStore.includeInReports' in read_source('Diagnostics')
 for name in ['qShown', 'qRewritten', 'missNearMiss', 'stallHangs']:
     assert '"%s"' % name in archive, name
 print('v2.6.0 quality and miss-classification contracts passed')
@@ -441,7 +441,7 @@ assert 'func backfillLooseKeys(limit: Int = 300) -> Int {' in store261 and 'try?
 assert 'setLooseReuse(TranslationHotPathAB.looseMemoryReuse)' in read_source('TranslatorEngine')
 assert '@AppStorage("looseMemoryReuse") private var looseMemoryReuse = true' in experimental and experimental.count('"looseMemoryReuse"') == 2
 assert archive.count('"looseMemoryReuseAB"') == 2 and 'v261ReportLabels' in archive and '"looseHits"' in archive
-assert 'static let version = "2.8.1"' in shared and 'static let build = 135' in shared and '("2.6.1", "Build 126:' in shared
+assert 'static let version = "2.8.2"' in shared and 'static let build = 136' in shared and '("2.6.1", "Build 126:' in shared
 print('v2.6.1 source contracts passed: loose memory reuse, schema, switch, counters, version')
 
 # ---- 2.6.1: guard for the growing-subtitle wait; abandon for a Low Latency call that ignores cancel. ----
@@ -490,7 +490,7 @@ assert 'quarantineDefectiveReuse(flags: flags, result: result)' in read('App/Eng
 assert 'diag.noteSlowCaption(latency.last)' in read_source('TranslatorEngine')
 assert 'SlowCaptions.counterNames' in archive and '"memoryWarmed", "memoryQuarantined"' in archive
 assert '@AppStorage("memoryCare") private var memoryCare = true' in experimental and experimental.count('"memoryCare"') == 2
-assert 'static let version = "2.8.1"' in shared and 'static let build = 135' in shared and '("2.6.3", "Build 128:' in shared
+assert 'static let version = "2.8.2"' in shared and 'static let build = 136' in shared and '("2.6.3", "Build 128:' in shared
 print('v2.6.3 contracts passed: memory care, slowest captions, switch, version')
 
 # ---- 2.6.4: display stability; preloaded RAM is not test memory. ----
@@ -501,7 +501,7 @@ assert 'displayStability.decide(text, now: ProcessInfo.processInfo.systemUptime)
 assert 'displayStability.forget()' in read('App/Engine/TranslatorEngine+Quality.swift')
 assert '"displayHeldVariant", "displayHeldFlip"' in archive and 'counters["memoryWarmed"] = ramWarmedEntries' in read('App/Diagnostics.swift')
 assert '@AppStorage("stableDisplay") private var stableDisplay = true' in experimental and experimental.count('"stableDisplay"') == 2
-assert 'static let version = "2.8.1"' in shared and 'static let build = 135' in shared and '("2.6.4", "Build 129:' in shared
+assert 'static let version = "2.8.2"' in shared and 'static let build = 136' in shared and '("2.6.4", "Build 129:' in shared
 print('v2.6.4 contracts passed: display stability, preloaded RAM, switch, version')
 
 # ---- 2.6.5: lower and steadier latency (learned early start, sooner hang limit). ----
@@ -522,7 +522,7 @@ assert 'counters["specLearnSamples"] = s.specLearnSamples' in read('App/Diagnost
 assert 'Early start learning (2.6.5' in read('App/Diagnostics/DiagnosticArchive+CombinedReport.swift')
 assert '@AppStorage("learnedEarlyStart") private var learnedEarlyStart = true' in experimental and experimental.count('"learnedEarlyStart"') == 2
 assert '@AppStorage("quickHangLimit") private var quickHangLimit = true' in experimental and experimental.count('"quickHangLimit"') == 2
-assert 'static let version = "2.8.1"' in shared and 'static let build = 135' in shared and '("2.6.4", "Build 129:' in shared
+assert 'static let version = "2.8.2"' in shared and 'static let build = 136' in shared and '("2.6.4", "Build 129:' in shared
 print('v2.6.5 contracts passed: learned early start, sooner hang limit, switches, version')
 
 # ---- 2.7.0: iPhone and iPad interface (no hot-path change). Source contracts only; nothing here is a device result. ----
@@ -552,8 +552,8 @@ assert 'func openLibraryItem(_ id: UUID)' in read_source('AppRouter')
 assert 'router.openLibraryItem($0)' in read_source('TranslateScreen')
 assert 'ScreenShape.aspect' in read_source('AreaEditor') and '9 / 19.5)' not in read_source('AreaEditor').split('ScreenShape')[0]
 assert '.keyboardShortcut(.cancelAction)' in read_source('FocusMode')
-assert 'static let version = "2.8.1"' in shared and 'static let build = 135' in shared and '("2.7.0", "Build 131:' in shared
-assert project_text.count('"2.8.1"') == 3 and project_text.count('"135"') == 3
+assert 'static let version = "2.8.2"' in shared and 'static let build = 136' in shared and '("2.7.0", "Build 131:' in shared
+assert project_text.count('"2.8.2"') == 3 and project_text.count('"136"') == 3
 print('v2.7.0 contracts passed: iPad orientation and split views, sidebar tabs, keyboard shortcuts, compose fixes, notice undo, version')
 
 # ---- 2.7.1: the Translate column switch is measured on the NavigationStack, never on its own ScrollView. ----
@@ -562,7 +562,7 @@ assert translate_271.count('.onGeometryChange(') == 1, 'one width measurement on
 assert '.onGeometryChange(for: CGFloat.self) { $0.size.width } action: { measured($0) }\n    }' in translate_271, 'measured on the NavigationStack (the end of body)'
 assert 'let goWide = wide ? next >= enter - 60 : next >= enter' in translate_271, 'two-column switch has a gap'
 assert '@State private var wide = false' in translate_271
-assert 'static let version = "2.8.1"' in (Path(__file__).resolve().parents[1] / 'Shared/Shared.swift').read_text() and '("2.7.1", "Build 132:' in (Path(__file__).resolve().parents[1] / 'Shared/Shared.swift').read_text()
+assert 'static let version = "2.8.2"' in (Path(__file__).resolve().parents[1] / 'Shared/Shared.swift').read_text() and '("2.7.1", "Build 132:' in (Path(__file__).resolve().parents[1] / 'Shared/Shared.swift').read_text()
 
 
 # ---- 2.8.0: capture beside ScreenLingo, steady translation, growth sentence end, cost-aware early start ----
@@ -599,7 +599,7 @@ assert 'static func frameMatchesScreen(frameWidth: Double, frameHeight: Double, 
 assert 'guard Self.onlyCopiedWordsDiffer(translation, s.translation' in (repo281 / 'Shared/TranslationSystem+V280.swift').read_text()
 assert 'struct CaptureReadingWatch' in v281 and 'static let delay = 3.0' in v281
 ext281 = read_source('SampleHandler')
-assert 'if ownWindowShapeMismatch(sampleBuffer, cfg) { pausedSkipped += 1; return }' in ext281
+assert 'if ownWindowShapeMismatch(sampleBuffer, cfg) { pausedSkipped += 1; ownWindowShapePaused += 1; return }' in ext281
 assert ext281.index('OwnWindowCapture.pausesAll(') < ext281.index('if ownWindowShapeMismatch(sampleBuffer, cfg)')
 assert 'var screenLandscape: Bool? = nil' in (repo281 / 'Shared/Shared.swift').read_text()
 engine281 = read_source('TranslatorEngine')
@@ -608,5 +608,31 @@ assert 'ownWindowStatusTick() // 2.8.1' in engine281 and 'noteCaptureFrames(p, c
 assert 'GeometryReader' not in (repo281 / 'App/Engine/TranslatorEngine+OwnWindowStatus.swift').read_text(), 'screen bounds, never a content-sized view'
 assert 'counters["captureNotReading"] = s.captureNotReading' in (repo281 / 'App/Diagnostics.swift').read_text()
 assert '"captureNotReading"' in (repo281 / 'App/DiagnosticArchive.swift').read_text()
-assert '("2.8.1", "Build 135:' in (repo281 / 'Shared/Shared.swift').read_text()
+assert '("2.8.1", "Build 135:' in (repo281 / 'Shared/Shared.swift').read_text()  # kept as history after 2.8.2
 print('v2.8.1 contracts passed: quick-read cut-out, frame shape, pause and not-reading status lines, version')
+
+# ---- 2.8.2: caption log (input, output, outcome, timing) and own-window details in the report. ----
+repo282 = Path(__file__).resolve().parents[1]
+def r282(path): return (repo282 / path).read_text()
+show282 = read_source('TranslatorEngine')
+for outcome in ('.droppedFragment', '.heldIdentical', '.heldSameTranslation', '.renderFailed', '.shown'):
+    assert f'logCaption({outcome}, text, result, timing: timing)' in show282, outcome
+assert 'logCaption(decision == .holdVariant ? .heldOtherReading : .heldFlipBack, text, result, timing: timing)' in show282
+assert show282.index('latency.last = LatencyBreakdown(') < show282.index('logCaption(.shown, text, result, timing: timing)'), 'shown is logged with its latency'
+log282 = r282('App/Engine/TranslatorEngine+CaptionLog.swift')
+assert 'guard CaptionLogStore.enabled, !flag("privateSession", false) else { return }' in log282
+assert 'hasPrefix("manual-")' in log282, 'typed and photo text are not capture captions'
+store282 = r282('App/Diagnostics/CaptionLogStore.swift')
+assert 'static let maximumEntries = 10_000' in store282 and 'static let keepDays = 14.0' in store282
+assert 'queue.async' in store282 and 'static var enabled: Bool { FlaggedCaptionStore.includeInReports }' in store282
+assert 'v282.lastShownFlags = flags.map(\\.rawValue)' in r282('App/Engine/TranslatorEngine+Quality.swift')
+assert 'captions: captions)' in r282('App/Diagnostics/Diagnostics+TestRuns.swift') and 'CaptionLogStore.shared.entries(from:' in r282('App/Diagnostics/Diagnostics+TestRuns.swift')
+assert 'out.append(contentsOf: CaptionLogReport.lines(captions))' in r282('App/Diagnostics/DiagnosticArchive+CombinedReport.swift')
+assert 'title: "Include caption text in reports"' in r282('App/ExperimentalFeaturesView.swift')
+assert 'ownWindowLinesDropped += lines.count - kept.count' in r282('BroadcastExtension/SampleHandler+OwnWindow.swift')
+assert 'var ownWindowLinesDropped: Int? = nil' in r282('Shared/Shared.swift') and 'diag.log(window.map { "Own window sent:' in r282('App/Engine/TranslatorEngine+OwnWindow.swift')
+for counter in ('captionsLogged', 'ownWindowLinesDropped', 'ownWindowShapePaused'):
+    assert f'counters["{counter}"] = s.{counter}' in r282('App/Diagnostics.swift') and f'"{counter}"' in r282('App/DiagnosticArchive.swift'), counter
+assert 'checkCaptionLog()' in r282('Tests/DiagnosticArchive/main.swift')
+assert 'static let version = "2.8.2"' in r282('Shared/Shared.swift') and '("2.8.2", "Build 136:' in r282('Shared/Shared.swift')
+print('v2.8.2 contracts passed: caption log, report section 10, own-window details, version')
