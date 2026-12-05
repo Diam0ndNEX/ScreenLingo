@@ -91,6 +91,8 @@ struct TranslationStability {
         let numbers: [String]
         let negations: [String]
         let at: Double
+        /// 2.8.1: words of the shown source (see `onlyCopiedWordsDiffer`).
+        var sourceWords: Set<String> = []
     }
     private(set) var shown: Shown?
 
@@ -138,13 +140,36 @@ struct TranslationStability {
         guard Self.numbers(source + " " + translation) == s.numbers,
               Self.negationWords(source + " " + translation) == s.negations else { return false }
         guard Double(Self.letters(source)) <= Double(max(1, s.sourceLetters)) * Self.moreComplete else { return false }
+        // 2.8.1: similar is not enough ("he is going" / "she is going" passed 0.85). Every word that differs must be
+        // one copied from its own source, like a misread name ("Tia Cassipsi" / "Tia Cassiosm"); a translated word
+        // that changed is a real change and is shown. No word lists, any language.
+        guard Self.onlyCopiedWordsDiffer(translation, s.translation, newSourceWords: Set(Self.words(source)),
+                                         shownSourceWords: s.sourceWords) else { return false }
+        return true
+    }
+
+    /// Lowercased words without accents (letters and numbers), for the word check.
+    static func words(_ text: String) -> [String] {
+        text.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil)
+            .split(whereSeparator: { !($0.isLetter || $0.isNumber) }).map(String.init)
+    }
+
+    /// True when the two translations have the same words, apart from words that each copied from its own source.
+    static func onlyCopiedWordsDiffer(_ new: String, _ shown: String, newSourceWords: Set<String>, shownSourceWords: Set<String>) -> Bool {
+        let a = words(new), b = words(shown)
+        if a == b { return true }
+        guard a.count == b.count else { return false }
+        for (x, y) in zip(a, b) where x != y {
+            guard newSourceWords.contains(x), shownSourceWords.contains(y) else { return false }
+        }
         return true
     }
 
     mutating func record(source: String, translation: String, now: Double) {
         shown = Shown(translation: translation, sourceLetters: Self.letters(source),
                       numbers: Self.numbers(source + " " + translation),
-                      negations: Self.negationWords(source + " " + translation), at: now)
+                      negations: Self.negationWords(source + " " + translation), at: now,
+                      sourceWords: Set(Self.words(source)))
     }
 
     mutating func forget() { shown = nil }

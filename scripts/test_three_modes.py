@@ -596,6 +596,7 @@ print("v2.8.0 contracts passed: own window, steady translation, growth release, 
 repo281 = Path(__file__).resolve().parents[1]
 v281 = (repo281 / 'Shared/TranslationSystem+V281.swift').read_text()
 assert 'static func frameMatchesScreen(frameWidth: Double, frameHeight: Double, screenLandscape: Bool?) -> Bool' in v281
+assert 'guard Self.onlyCopiedWordsDiffer(translation, s.translation' in (repo281 / 'Shared/TranslationSystem+V280.swift').read_text()
 assert 'struct CaptureReadingWatch' in v281 and 'static let delay = 3.0' in v281
 ext281 = read_source('SampleHandler')
 assert 'if ownWindowShapeMismatch(sampleBuffer, cfg) { pausedSkipped += 1; return }' in ext281
