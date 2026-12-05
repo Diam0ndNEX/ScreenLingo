@@ -240,7 +240,7 @@ struct ExperimentalFeaturesView: View {
                     enabled: $ownWindowCapture)
                 ExperimentalOption(
                     title: "Keep the translation steady",
-                    explanation: "New in 2.8.0, default on. When OCR reads the shown subtitle again slightly differently (a name read two ways, a stray letter), the new reading is still translated, but the line on screen is not drawn again if the new translation says the same. It always changes when a number or a word like not or never changes, or when the new reading has clearly more text. Off: every different reading is drawn, as in 2.7.",
+                    explanation: "New in 2.8.0, default on. When OCR reads the shown subtitle again slightly differently (a name read two ways, a stray letter), the new reading is still translated, but the line on screen is not drawn again if the new translation says the same. It always changes when a number or a word like not or never changes, when the new reading has clearly more text, or (since 2.8.1) when any translated word changes; only words copied from the subtitle, like a misread name, may differ. Off: every different reading is drawn, as in 2.7.",
                     enabled: $stableTranslation)
                 ExperimentalOption(
                     title: "Use a growing subtitle at its sentence end",
