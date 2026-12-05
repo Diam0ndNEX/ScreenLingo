@@ -51,7 +51,7 @@ enum DiagnosticTraceReview {
         "writeFailed", "ramEviction", "other", "incompatible", "conflict",
         "enqueue_failed", "slow_tail", "confirmed_model_submitted", "confirmed_model_completed",
         "speculative_model_submitted", "speculative_model_completed", "model_batch_completed",
-        "model_batch_failed", "model_batch_cancelled", "scheduling", "app_interface_visible", "external_capture_period"
+        "model_batch_failed", "model_batch_cancelled", "scheduling", "app_interface_visible", "external_capture_period", "capture_not_reading"
     ]
     static func review(_ input: [StructuredDiagnosticEvent], limit: Int = 12)
         -> [DiagnosticReviewedCandidate] {

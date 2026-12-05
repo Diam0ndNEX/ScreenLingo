@@ -139,7 +139,7 @@ extension Diagnostics {
         guard enabled else { return }
         let allowed: Set<String> = [
             "heartbeat_timeout", "capture_connected", "idle_auto_pause", "session_time_limit",
-            "app_started", "app_interface_visible", "external_capture_period", "capture_config_changed", "capture_idle", "capture_live",
+            "app_started", "app_interface_visible", "external_capture_period", "capture_not_reading", "capture_config_changed", "capture_idle", "capture_live",
             "capture_paused", "capture_frozen",
             "thermal_nominal", "thermal_fair", "thermal_serious", "thermal_critical", "detail_suspended_thermal",
             "pip_auto_open_skipped_not_active",
