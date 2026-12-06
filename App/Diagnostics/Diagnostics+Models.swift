@@ -177,6 +177,10 @@ struct Stats: Equatable {
     var captionsLogged = 0 // 2.8.2
     var ownWindowLinesDropped = 0 // 2.8.2
     var ownWindowShapePaused = 0 // 2.8.2
+    var captureReadStuckInVision = 0 // 2.8.3
+    var visionCancelled = 0 // 2.8.3
+    var visionAbandoned = 0 // 2.8.3
+    var targetLanguageSkipped = 0 // 2.8.3
     var ownWindowSharedSeconds = 0 // 2.8.0: capture ran beside ScreenLingo's window
     var ownWindowPausedSeconds = 0 // 2.8.0: capture paused for ScreenLingo's own screen
     var captureReadStuck = 0 // 2.8.0: episodes of an OCR read running over 5 s

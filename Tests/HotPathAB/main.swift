@@ -479,6 +479,24 @@ private func syntheticCaption(mode: TranslationSystem, candidate: CandidateIdent
             precondition(!OwnWindowCapture.pausesAll(visible: false, window: nil, rotated: false), "2.8.0: an app in the background never pauses")
             precondition(OwnWindowCapture.pausesAll(visible: true, window: nil, rotated: false), "2.8.0: unknown window pauses as before")
             precondition(OwnWindowCapture.pausesAll(visible: true, window: [0, 0, 1, 1], rotated: false), "2.8.0: full screen pauses")
+            // 2.8.3: target-language gate, Vision time limit, switch.
+            let en283 = ["en": 0.97, "pt": 0.01], pt283 = ["pt": 0.95, "en": 0.03], mixed283 = ["en": 0.92, "pt": 0.07]
+            precondition(TargetLanguageGate.isAlreadyTarget("Stranger things react to Will as Jason", hypotheses: en283, target: "en", source: "pt"), "2.8.3: English UI text skipped")
+            precondition(!TargetLanguageGate.isAlreadyTarget("Piper: Coitado, era só uma criança", hypotheses: pt283, target: "en", source: "pt"), "2.8.3: Portuguese is translated")
+            precondition(!TargetLanguageGate.isAlreadyTarget("LIVE SIR COP", hypotheses: en283, target: "en", source: "pt"), "2.8.3: short text is translated")
+            precondition(!TargetLanguageGate.isAlreadyTarget("Stranger things react to Will as Jason", hypotheses: mixed283, target: "en", source: "pt"), "2.8.3: some source language: translated")
+            precondition(!TargetLanguageGate.isAlreadyTarget("Stranger things react to Will as Jason", hypotheses: en283, target: "en-US", source: "en"), "2.8.3: same language pair: never skipped")
+            precondition(TargetLanguageGate.isAlreadyTarget("Stranger things react to Will as Jason", hypotheses: en283, target: "en-US", source: "auto"), "2.8.3: auto source")
+            precondition(!TargetLanguageGate.isAlreadyTarget("Stranger things react to Will as Jason", hypotheses: ["en": 0.8], target: "en", source: "pt"), "2.8.3: unsure: translated")
+            precondition(TargetLanguageGate.base("zh-Hans") == "zh" && TargetLanguageGate.base("pt_BR") == "pt")
+            precondition(VisionReadLimit.seconds(VisionReadLimit.normal) == 4 && VisionReadLimit.seconds(0.1) == 1 && VisionReadLimit.seconds(.infinity) == 4 && VisionReadLimit.seconds(100) == 30, "2.8.3: Vision limit")
+            TranslationHotPathAB.pinSettings()
+            precondition(TranslationHotPathAB.skipTargetLanguage, "2.8.3: on by default")
+            standard.set(false, forKey: "skipTargetLanguage"); TranslationHotPathAB.pinSettings()
+            precondition(!TranslationHotPathAB.skipTargetLanguage && TranslationHotPathAB.stableTranslation, "2.8.3: turns off alone")
+            standard.removeObject(forKey: "skipTargetLanguage")
+            for item in TranslationHotPathAB.v283Switches { standard.removeObject(forKey: item.pinned) }
+            precondition(Set(TranslationHotPathAB.v283Switches.map(\.report)) == Set(TranslationHotPathAB.v283ReportLabels.map(\.key)), "2.8.3: labels")
             // 2.8.1: frame shape against the screen, and frames that arrive without any read.
             precondition(OwnWindowCapture.frameMatchesScreen(frameWidth: 2732, frameHeight: 2048, screenLandscape: true), "2.8.1: same shape")
             precondition(!OwnWindowCapture.frameMatchesScreen(frameWidth: 2048, frameHeight: 2732, screenLandscape: true), "2.8.1: portrait frame, landscape screen")

@@ -10,6 +10,8 @@ struct V281EngineState {
     /// Frames arrive but no OCR pass runs and nothing is paused (CaptureReadingWatch).
     var readWatch = CaptureReadingWatch()
     var notReadingAnnounced = false
+    /// 2.8.3: the stuck read now running was already counted as inside Vision.
+    var stuckInVisionCounted = false
 }
 
 // 2.8.1 additions to 2.8.0's ownWindowCapture: the screen shape for the extension's frame check, a status line when
@@ -51,6 +53,15 @@ extension TranslatorEngine {
     /// Every packet: frames received against OCR passes and paused frames.
     func noteCaptureFrames(_ p: Packet, connected: Bool) {
         if connected { v281.readWatch.clear(); v281.notReadingAnnounced = false }
+        // 2.8.3: Vision time limit in the extension (SampleHandler+VisionGuard.swift).
+        if (p.readBusyMs ?? 0) >= 5000, p.readBusyInVision == true {
+            if !v281.stuckInVisionCounted, diag.enabled { diag.s.captureReadStuckInVision += 1 }
+            v281.stuckInVisionCounted = true
+        } else if p.kind == "ping" { v281.stuckInVisionCounted = false }
+        if diag.enabled {
+            if let n = p.visionCancelled { diag.s.visionCancelled = n }
+            if let n = p.visionAbandoned { diag.s.visionAbandoned = n }
+        }
         if diag.enabled { // 2.8.2: extension totals for the report
             if let n = p.ownWindowLinesDropped { diag.s.ownWindowLinesDropped = n }
             if let n = p.ownWindowShapePaused { diag.s.ownWindowShapePaused = n }

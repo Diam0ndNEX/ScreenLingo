@@ -1115,7 +1115,9 @@ final class TranslatorEngine: ObservableObject {
             return false
         }
         let proposedStyle = pipStyle
-        if activeTranslationSystem != .legacy, showing,
+        // 2.8.3: Legacy too (with stableTranslation on). Build 136 redrew the same caption after an accent variant had
+        // been kept (6:00, "reshown_same").
+        if activeTranslationSystem != .legacy || TranslationHotPathAB.stableTranslation, showing,
            pip.isShowingIdenticalFrame(original: text, translated: result,
                                       showOriginal: showOriginal, size: windowSize.size,
                                       style: proposedStyle) {

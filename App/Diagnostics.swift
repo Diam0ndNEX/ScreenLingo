@@ -289,7 +289,7 @@ final class Diagnostics: ObservableObject {
         if TranslationHotPathAB.deferArmedSpeculation { settings["armedDeferAB"] = "on" }
         // 2.5.0: items A to F and the quiet re-warm, all default ON, written only when ON.
         // 2.5.1: the same for the 2.5.1 switches.
-        for item in TranslationHotPathAB.v250Switches + TranslationHotPathAB.v251Switches + TranslationHotPathAB.v254Switches + TranslationHotPathAB.v255Switches + TranslationHotPathAB.v256Switches + TranslationHotPathAB.v260Switches + TranslationHotPathAB.v261Switches + TranslationHotPathAB.v263Switches + TranslationHotPathAB.v264Switches + TranslationHotPathAB.v265Switches + TranslationHotPathAB.v280Switches
+        for item in TranslationHotPathAB.v250Switches + TranslationHotPathAB.v251Switches + TranslationHotPathAB.v254Switches + TranslationHotPathAB.v255Switches + TranslationHotPathAB.v256Switches + TranslationHotPathAB.v260Switches + TranslationHotPathAB.v261Switches + TranslationHotPathAB.v263Switches + TranslationHotPathAB.v264Switches + TranslationHotPathAB.v265Switches + TranslationHotPathAB.v280Switches + TranslationHotPathAB.v283Switches
             where (UserDefaults.standard.object(forKey: item.pinned) as? Bool) ?? true {
             settings[item.report] = "on"
         }
@@ -372,6 +372,10 @@ final class Diagnostics: ObservableObject {
         counters["captionsLogged"] = s.captionsLogged
         counters["ownWindowLinesDropped"] = s.ownWindowLinesDropped
         counters["ownWindowShapePaused"] = s.ownWindowShapePaused
+        counters["captureReadStuckInVision"] = s.captureReadStuckInVision
+        counters["visionCancelled"] = s.visionCancelled
+        counters["visionAbandoned"] = s.visionAbandoned
+        counters["targetLanguageSkipped"] = s.targetLanguageSkipped
         counters["ownWindowSharedSeconds"] = s.ownWindowSharedSeconds
         counters["ownWindowPausedSeconds"] = s.ownWindowPausedSeconds
         counters["captureReadStuck"] = s.captureReadStuck

@@ -109,7 +109,8 @@ extension TranslatorEngine {
                                       stage: "frame_arrival", reason: "accepted")
         }
         extractingConfirmedPacket = p.stable != false
-        let extractedTexts = extractTexts(p.lines, count: p.stable != false && !replayed)
+        // 2.8.3 (skipTargetLanguage): blocks already in the target language are dropped before anything else.
+        let extractedTexts = withoutTargetLanguage(extractTexts(p.lines, count: p.stable != false && !replayed), packet: p)
         // 2.5.5: the blocks of one subtitle are translated together (Legacy, switch captionJoin).
         let candidateTexts = captionJoinedTexts(extractedTexts, count: p.stable != false && !replayed)
         guard !candidateTexts.isEmpty else {

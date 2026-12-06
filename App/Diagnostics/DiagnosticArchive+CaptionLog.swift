@@ -25,6 +25,9 @@ struct CaptionLogEntry: Codable, Equatable {
     var translateMs: Int? = nil
     /// True when the translation came from memory (no model call).
     var memory: Bool? = nil
+    /// 2.8.3, Legacy with diagnostics on: "fresh" (translated after confirmation), "early" (an early translation of
+    /// the same text was used) or "memory". In 2.8.2 `memory` was always empty (wrong source); it now follows this.
+    var path: String? = nil
     /// Lowest OCR line confidence of the reading (0...1), when the capture reported it.
     var ocrConfidence: Double? = nil
     /// Quality flags of a shown caption (CaptionFlag raw values).
@@ -47,6 +50,8 @@ enum CaptionLogOutcome: String, CaseIterable {
     case droppedFragment = "dropped_fragment"
     /// The floating-window frame could not be prepared.
     case renderFailed = "render_failed"
+    /// 2.8.3 skipTargetLanguage: the block was already in the target language; not translated or shown.
+    case skippedTargetLanguage = "skipped_target_language"
 
     var title: String {
         switch self {
@@ -57,6 +62,7 @@ enum CaptionLogOutcome: String, CaseIterable {
         case .heldIdentical: return "kept: identical frame"
         case .droppedFragment: return "dropped: fragment"
         case .renderFailed: return "frame failed"
+        case .skippedTargetLanguage: return "skipped: already target language"
         }
     }
 }
@@ -99,20 +105,25 @@ enum CaptionLogReport {
             out.append("| \(outcome.title) | \(counts[outcome.rawValue, default: 0]) |")
         }
         let shown = ordered.filter { $0.outcome == CaptionLogOutcome.shown.rawValue }
-        let memory = shown.filter { $0.memory == true }.count
-        let lowConfidence = ordered.filter { ($0.ocrConfidence ?? 1) < 0.5 }
+        let memory = shown.filter { $0.memory == true || $0.path == "memory" }.count
+        let early = shown.filter { $0.path == "early" }.count
+        let known = shown.filter { $0.path != nil || $0.memory != nil }.count
+        let lowConfidence = ordered.filter { ($0.ocrConfidence ?? 1) <= 0.5 }
         out.append("")
-        out.append("Shown from memory: \(memory) of \(shown.count). Readings with an OCR line under 50 % confidence: \(lowConfidence.count).")
+        out.append(known == 0
+            ? "Translation source of shown captions: not recorded (needs Diagnostics on; 2.8.2 logs never recorded it)."
+            : "Shown captions: \(memory) from memory, \(early) from an early translation, \(known - memory - early) translated after confirmation (of \(known) with a recorded source).")
+        out.append("Readings where Vision rated an OCR line 0.5 or lower: \(lowConfidence.count). Vision gives coarse values (about 0.3, 0.5 or 1.0), so this is a rough sign of a hard-to-read line, not a measure.")
         out.append("")
         // Slowest shown captions.
         let slowest = shown.filter { $0.totalMs != nil }.sorted { ($0.totalMs ?? 0) > ($1.totalMs ?? 0) }.prefix(10)
         if !slowest.isEmpty {
             out.append("Slowest shown captions:")
             out.append("")
-            out.append("| time | mode | total ms | OCR | confirm | queue | translate | memory | source | translation |")
+            out.append("| time | mode | total ms | OCR | confirm | queue | translate | path | source | translation |")
             out.append("|---|---|---|---|---|---|---|---|---|---|")
             for e in slowest {
-                out.append("| \(clock(e.date)) | \(e.mode) | \(ms(e.totalMs)) | \(ms(e.ocrMs)) | \(ms(e.confirmMs)) | \(ms(e.queueMs)) | \(ms(e.translateMs)) | \(e.memory == true ? "yes" : "no") | \(cell(e.source)) | \(cell(e.translation)) |")
+                out.append("| \(clock(e.date)) | \(e.mode) | \(ms(e.totalMs)) | \(ms(e.ocrMs)) | \(ms(e.confirmMs)) | \(ms(e.queueMs)) | \(ms(e.translateMs)) | \(e.path ?? (e.memory == true ? "memory" : "")) | \(cell(e.source)) | \(cell(e.translation)) |")
             }
             out.append("")
         }

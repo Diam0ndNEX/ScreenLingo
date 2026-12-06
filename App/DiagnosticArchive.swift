@@ -137,7 +137,7 @@ struct DiagnosticIntervalBucket: Codable {
             "legacyDuplicateSpeculationSkips", "captionMultiBlock", "captionJoined",
             "growthSteps", "growthHeld", "growthIntermediate", "growthReleased", "growthDropped", "growthSpecSkips",
             "qShown", "qReshownSame", "qRewritten", "qUnchanged", "qDigitsLost", "qLengthOutlier", "qRepeatedWord", "qFlaggedSaved",
-            "missNew", "missNearMiss", "missRepeatedExact", "looseHits", "memoryWarmed", "memoryQuarantined", "displayHeldVariant", "displayHeldFlip", "specLearnSamples", "specLearnMatches", "specLearnedMilli", "earlyStartByLearning", "captureNotReading", "captionsLogged", "ownWindowLinesDropped", "ownWindowShapePaused", "ownWindowSharedSeconds", "ownWindowPausedSeconds", "captureReadStuck", "captureReadStuckMaxMs", "translationHeld", "growthSentenceReleases", "specTargetMilli",
+            "missNew", "missNearMiss", "missRepeatedExact", "looseHits", "memoryWarmed", "memoryQuarantined", "displayHeldVariant", "displayHeldFlip", "specLearnSamples", "specLearnMatches", "specLearnedMilli", "earlyStartByLearning", "captureNotReading", "captionsLogged", "ownWindowLinesDropped", "ownWindowShapePaused", "captureReadStuckInVision", "visionCancelled", "visionAbandoned", "targetLanguageSkipped", "ownWindowSharedSeconds", "ownWindowPausedSeconds", "captureReadStuck", "captureReadStuckMaxMs", "translationHeld", "growthSentenceReleases", "specTargetMilli",
             "guardTrips",
             "stallHangs", "stallLateReturns", "stallLaneResets", "stallSessionResets", "stallLinkResets", "stallUnhealthy", "stallRecovered",
         "specPreemptionRequested", "specMatchingConfirmation",

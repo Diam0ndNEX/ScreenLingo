@@ -98,6 +98,14 @@ extension Diagnostics {
         legacyModeEvent(caption, reason: reason, duration: duration)
     }
 
+    /// 2.8.3, caption log: how a Legacy caption got its translation, from the same context that names its
+    /// pip_enqueue path. Nil when unknown (diagnostics off, Low Latency, or the context was dropped).
+    func legacyTranslationPath(_ caption: String?) -> String? {
+        guard enabled, let caption, let context = legacyModeContexts[caption] else { return nil }
+        if context.fresh { return "fresh" }
+        return context.speculativeHit ? "early" : "memory"
+    }
+
     func exportModeEventWindow() -> [TranslationModeTrace] {
         let recent = Array(modeTrace.suffix(5840))
         var identities = Set<String>()

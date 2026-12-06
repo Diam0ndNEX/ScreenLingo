@@ -670,6 +670,20 @@ import Foundation
                      stallCodes.contains("growth_hold_often_dropped") && stallCodes.contains("thermal_serious_reached"),
                      "2.6.0: stall, growth and heat findings")
         precondition(!stallCodes.contains("translation_service_unresponsive"), "2.6.0: no unhealthy finding without the counter")
+        // 2.8.3: a stuck capture read is a stop-related finding (build 136: 256 s, no finding).
+        func run283(_ counters: [String: Int]) -> DiagnosticSessionExport {
+            DiagnosticSessionExport(id: UUID(), startedAt: Date(timeIntervalSince1970: 1_000),
+                endedAt: Date(timeIntervalSince1970: 1_700), appVersion: "2.8.3", systemVersion: "test",
+                hardwareModel: "iPadTest1,1", settings: [:], health: MemoryDiagnosticHealth(), counters: counters,
+                distributions: [:], events: [], measurementBoundary: "test", textCapture: false)
+        }
+        let stuck = DiagnosticIssueDetector.assess(run283(["captureReadStuck": 1, "captureReadStuckMaxMs": 255_919,
+                                                            "captureReadStuckInVision": 1, "visionCancelled": 1, "visionAbandoned": 1]))
+        precondition(stuck.contains { $0.code == "capture_read_stuck" && $0.explanation.contains("longest 255 s")
+                                      && $0.explanation.contains("1 of them were inside Vision") && DiagnosticIssueDetector.severityRank($0) == 0 },
+                     "2.8.3: stuck read is a stop finding")
+        precondition(DiagnosticIssueDetector.assess(run283(["visionCancelled": 2])).contains { $0.code == "capture_vision_cancelled" },
+                     "2.8.3: cancelled Vision calls without a stuck read")
         let stallText = CombinedDiagnosticReport.markdown([stallRun], version: "2.6.0", build: 125, generatedAt: Date())
         precondition(stallText.contains("## 0. Verdict and flags") && stallText.contains("stop-related flag(s)"), "2.6.0: verdict section")
         precondition(stallText.contains("| S1 | 2 | 1 | 1 | 1 | 0 | 0 | 1 | 12000/12000 |") || stallText.contains("Stalls (2.6.0"), "2.6.0: stall row")
@@ -794,8 +808,18 @@ import Foundation
         let text = CaptionLogReport.lines(entries).joined(separator: "\n")
         precondition(text.contains("## 10. Caption log (2.8.2)"), "caption log heading")
         precondition(text.contains("| shown | 2 |") && text.contains("| kept: same translation | 1 |") && text.contains("| dropped: fragment | 1 |"), "outcome counts")
-        precondition(text.contains("Shown from memory: 1 of 2.") && text.contains("under 50 % confidence: 1."), "summary")
+        precondition(text.contains("Shown captions: 1 from memory, 0 from an early translation, 0 translated after confirmation (of 1 with a recorded source).")
+                     && text.contains("Readings where Vision rated an OCR line 0.5 or lower: 1."), "summary (2.8.3 wording)")
         precondition(text.contains("| 0:00 | legacy | shown | 900 | 0.42 | Olá ¦ mundo / segunda linha | Hello ¦ world |"), "first row, pipes and newlines escaped")
+        // 2.8.3: the translation path, skipped target-language rows, and logs without a recorded path.
+        var fresh = entry(80, .shown, "Olá", "Hello", total: 500); fresh.path = "fresh"
+        var early = entry(81, .shown, "Tchau de novo amigo", "Bye again friend", total: 300); early.path = "early"
+        let skipped = entry(82, .skippedTargetLanguage, "Share Save Download Report this video", "")
+        let text283 = CaptionLogReport.lines([fresh, early, skipped]).joined(separator: "\n")
+        precondition(text283.contains("Shown captions: 0 from memory, 1 from an early translation, 1 translated after confirmation (of 2 with a recorded source).")
+                     && text283.contains("| skipped: already target language | 1 |") && text283.contains("| early | Tchau de novo amigo |"), "2.8.3: path and skipped rows")
+        let unknown = CaptionLogReport.lines([entry(0, .shown, "a b c", "a b c", total: 1)]).joined(separator: "\n")
+        precondition(unknown.contains("Translation source of shown captions: not recorded"), "2.8.3: an unknown path is said so")
         precondition(text.contains("| 1:05 | legacy | kept: same translation |  |  | Tia Cassipsl | Aunt Cassipsl | Aunt Cassipsi |"), "kept row shows what stayed on screen")
         let slowIndex = text.range(of: "Slowest shown captions:")!.lowerBound
         let first = text[slowIndex...].range(of: "| 0:00 | legacy | 900 |")!.lowerBound

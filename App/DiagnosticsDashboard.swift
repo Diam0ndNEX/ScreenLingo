@@ -283,7 +283,8 @@ struct DiagnosticsBody: View {
                   (TranslationHotPathAB.ownWindowCapture, "capture beside ScreenLingo"),
                   (TranslationHotPathAB.stableTranslation, "steady translation (no redraw for the same meaning)"),
                   (TranslationHotPathAB.growthPunctuationRelease, "growing subtitles used at a sentence end"),
-                  (TranslationHotPathAB.costAwareEarlyStart, "early translation adapted to call cost")].filter { $0.0 }.map { $0.1 }
+                  (TranslationHotPathAB.costAwareEarlyStart, "early translation adapted to call cost"),
+                  (TranslationHotPathAB.skipTargetLanguage, "text already in the target language skipped")].filter { $0.0 }.map { $0.1 }
         return on.isEmpty ? "Test switches on: none." : "Test switches on: " + on.joined(separator: ", ") + "."
     }
 

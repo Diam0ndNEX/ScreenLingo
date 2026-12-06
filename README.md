@@ -2,7 +2,7 @@
 
 Live screen translation for iPhone and iPad. ScreenLingo reads the text on your screen (subtitles in YouTube, Netflix, games or any app), translates it on the device with Apple's Translation framework, and shows the translation in a floating Picture-in-Picture window over the other app.
 
-Current version: **2.8.2 (build 136)**. Changes per version: the changelog in `Shared/Shared.swift`.
+Current version: **2.8.3 (build 137)**. Changes per version: the changelog in `Shared/Shared.swift`.
 
 ## How it works
 1. Start capture in the app. A screen broadcast (ReplayKit extension) sends frames to the app.

@@ -62,6 +62,7 @@ struct ExperimentalFeaturesView: View {
     @AppStorage("stableTranslation") private var stableTranslation = true
     @AppStorage("growthPunctuationRelease") private var growthPunctuationRelease = true
     @AppStorage("costAwareEarlyStart") private var costAwareEarlyStart = true
+    @AppStorage("skipTargetLanguage") private var skipTargetLanguage = true
     @AppStorage("flaggedCaptionText") private var flaggedCaptionText = true
     @AppStorage("independentCaptureHeartbeat") private var independentCaptureHeartbeat = true
 
@@ -251,6 +252,10 @@ struct ExperimentalFeaturesView: View {
                     explanation: "New in 2.8.0, default on. Early translations stay hidden until the subtitle is confirmed. The app starts them when the first reading is usually the final text. When a translation call is fast on this device (half of them under 0.15 s), it is enough that 70 % of first readings were final; otherwise 80 %. Off: 90 %, as in 2.6.5.",
                     enabled: $costAwareEarlyStart)
                 ExperimentalOption(
+                    title: "Skip text already in your language",
+                    explanation: "New in 2.8.3, default on. A text block that is already in the language you translate into (for example English video titles, buttons and comments while translating Portuguese to English) is not translated or shown. Only blocks of at least 12 letters and 3 words that the language check is at least 90 % sure about count; short text is always translated. Works for every language pair. The caption log lists skipped blocks. Off: as in 2.8.2.",
+                    enabled: $skipTargetLanguage)
+                ExperimentalOption(
                     title: "Include caption text in reports",
                     explanation: "Default on. Since 2.8.2 every translated caption is logged on this device with what OCR read, what the translator returned, what the app did with it (shown, kept, dropped) and its timing, so a test report shows input and output side by side (section 10). Captions the app flags by itself (the same sentence shown again or rewritten, a translation equal to the source, a missing number, an unusual length, a repeated word) are also listed on their own (section 9). Kept at most 14 days (caption log: newest 10 000 captions; flagged: 200), never saved in a private session, and only leaves the device inside a report you export. Off: nothing is saved and reports contain no subtitle text.",
                     enabled: $flaggedCaptionText)
@@ -316,7 +321,7 @@ struct ExperimentalFeaturesView: View {
                 "hotPathReuseLowLatencyPlan", "hotPathReuseLegacyUnits", "liveWarmupLegacy",
                 "backgroundAvailabilityRefresh", "legacyConfirmedOwnLane", "independentCaptureHeartbeat",
                 "deferArmedSpeculation", "legacyEagerSpeculation", "finishRunningCaption",
-                "ocrDuplicateFilter", "streamLegacyCalls", "pixelManyLines", "captionLineSpeculation", "captionJoin", "growthSettle", "stallWatchdog", "looseMemoryReuse", "memoryCare", "stableDisplay", "learnedEarlyStart", "quickHangLimit", "ownWindowCapture", "stableTranslation", "growthPunctuationRelease", "costAwareEarlyStart", "flaggedCaptionText",
+                "ocrDuplicateFilter", "streamLegacyCalls", "pixelManyLines", "captionLineSpeculation", "captionJoin", "growthSettle", "stallWatchdog", "looseMemoryReuse", "memoryCare", "stableDisplay", "learnedEarlyStart", "quickHangLimit", "ownWindowCapture", "stableTranslation", "growthPunctuationRelease", "costAwareEarlyStart", "skipTargetLanguage", "flaggedCaptionText",
                 "warmAtCaptureStart", "reportStoredSessionTotals", "confirmationReadReasons", "modelLengthBuckets",
                 "trustedCaptionBand", "legacyHeadStart", "quietRewarm"
             ])

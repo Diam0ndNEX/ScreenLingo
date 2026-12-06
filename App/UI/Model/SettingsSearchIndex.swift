@@ -58,6 +58,7 @@ enum SettingsSearchIndex {
         SettingsSearchEntry(label: "Report: reasons for extra reads", page: .experimental, pageTitle: "Experimental features"),
         SettingsSearchEntry(label: "Reuse Legacy prepared units", page: .experimental, pageTitle: "Experimental features"),
         SettingsSearchEntry(label: "Reuse the Low Latency plan", page: .experimental, pageTitle: "Experimental features"),
+        SettingsSearchEntry(label: "Skip text already in your language", page: .experimental, pageTitle: "Experimental features"),
         SettingsSearchEntry(label: "Streamed Legacy translation calls", page: .experimental, pageTitle: "Experimental features"),
         SettingsSearchEntry(label: "Subtitle-area change detection", page: .experimental, pageTitle: "Experimental features"),
         SettingsSearchEntry(label: "Translate a subtitle's text blocks together", page: .experimental, pageTitle: "Experimental features"),

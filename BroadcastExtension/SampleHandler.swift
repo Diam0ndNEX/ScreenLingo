@@ -43,6 +43,7 @@ class SampleHandler: RPBroadcastSampleHandler {
     // Recognition callbacks are serialized by recognitionLock. Reuse only the
     // request configuration; Vision replaces results on every perform call.
     var cachedRequest: VNRecognizeTextRequest?
+    let visionRunner = VisionRunner() // 2.8.3 (SampleHandler+VisionGuard.swift)
     var cachedRequestKey = ""
     private var lastUsefulText = Date()
     private var ocrSig: [UInt8] = []
@@ -189,7 +190,9 @@ class SampleHandler: RPBroadcastSampleHandler {
         let packet = Packet(kind: "ping", version: AppVersion.version, frames: framesSeen, lines: [],
                             memFreeMB: freeMB(), ts: Date().timeIntervalSince1970,
                             captureSessionID: captureID, sentMonotonic: now,
-                            readBusyMs: began.map { max(0, now - $0) * 1000 })
+                            readBusyMs: began.map { max(0, now - $0) * 1000 },
+                            readBusyInVision: began == nil ? nil : (visionRunner.busySeconds != nil), // 2.8.3
+                            visionCancelled: visionRunner.cancelled, visionAbandoned: visionRunner.abandoned)
         guard let data = try? JSONEncoder().encode(packet) else { return }
         connection.send(content: data, completion: .contentProcessed { _ in })
     }

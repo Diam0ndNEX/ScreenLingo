@@ -11,7 +11,8 @@ Older documents are records of what was true when they were written. They name b
 - history/README-release-notes-1.x.md: the old README release notes (1.2 to 1.9.3), moved unchanged in 2.7.2
 
 ## Current line (start here)
-- v2.8.2-specification.md: newest specification (caption log with input, output, outcome and timing in reports; own-window details; unverified on a device)
+- v2.8.3-specification.md: newest specification (Vision time limit for stuck screen reads, target-language text skipped, Legacy identical frame, stuck-read findings, caption-log path; unverified on a device)
+- v2.8.2-specification.md: specification (caption log with input, output, outcome and timing in reports; own-window details; unverified on a device)
 - v2.8.1-specification.md: specification (quick read skips ScreenLingo's window, frame shape check, pause and not-reading status lines; unverified on a device)
 - v2.8.0-specification.md: specification (capture beside ScreenLingo on iPad, steady translation, growth sentence-end release, cost-aware early start; unverified)
 - v2.7.2-specification.md: specification (new repository README; old README notes moved to docs/history; no app change)
