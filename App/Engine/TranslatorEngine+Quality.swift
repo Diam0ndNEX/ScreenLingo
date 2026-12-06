@@ -6,6 +6,7 @@ extension TranslatorEngine {
     /// Called from show() after a caption was enqueued to the PiP.
     func noteShownSignals(_ text: String, _ result: String) {
         let flags = captionSignals.observe(original: text, translated: result, at: ProcessInfo.processInfo.systemUptime)
+        v282.lastShownFlags = flags.map(\.rawValue) // 2.8.2: for the caption log
         if diag.enabled { diag.s.qShown += 1 }
         defer {
             shownHistory.append([text, result])
@@ -37,5 +38,6 @@ extension TranslatorEngine {
         shownHistory.removeAll()
         displayStability.forget() // 2.6.4: a cleared screen starts clean
         firstReadings.forget() // 2.6.5
+        translationStability.forget() // 2.8.0
     }
 }

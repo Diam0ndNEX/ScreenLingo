@@ -93,7 +93,7 @@ extension SampleHandler {
         let span = y1 - y0
         let req = makeRequest(cfg, span: span)
         let handler = VNImageRequestHandler(ciImage: img, options: [:])
-        guard (try? handler.perform([req])) != nil, let results = req.results else { return [] }
+        guard guardedPerform(handler, req), let results = req.results else { return [] } // 2.8.3: time limit
 
         var lines = results.compactMap { obs -> OCRLine? in
             guard let c = obs.topCandidates(1).first, c.confidence >= Float(min(0.95, max(0.1, cfg.confidence ?? 0.3))),
@@ -140,7 +140,7 @@ extension SampleHandler {
             request = created
         }
         let handler = VNImageRequestHandler(ciImage: img, options: [:])
-        guard (try? handler.perform([request])) != nil, let results = request.results else { return [] }
+        guard guardedPerform(handler, request), let results = request.results else { return [] } // 2.8.3: time limit
         let minimum = Float(min(0.95, max(0.1, cfg.confidence ?? 0.3)))
         var lines: [OCRLine] = []
         for observation in results {

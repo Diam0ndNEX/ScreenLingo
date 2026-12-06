@@ -29,6 +29,15 @@ extension DiagnosticIssueDetector {
             add("translation_service_unresponsive", "observed", n("stallUnhealthy"),
                 "Every recovery step was tried and captions still waited. The translation service may need the capture or the app restarted.")
         }
+        // 2.8.3: build 136 had a 256 s stuck read and no finding said so.
+        if n("captureReadStuck") > 0 {
+            let inVision = n("captureReadStuckInVision")
+            add("capture_read_stuck", "observed", n("captureReadStuck"),
+                "\(n("captureReadStuck")) time(s) one screen read ran for more than 5 s (longest \(n("captureReadStuckMaxMs") / 1000) s); while it runs no frame is read and no caption is translated. \(inVision) of them were inside Vision. Vision calls cancelled at the \(Int(VisionReadLimit.normal)) s limit: \(n("visionCancelled")); left behind because they did not return after the cancel: \(n("visionAbandoned")).")
+        } else if n("visionCancelled") > 0 {
+            add("capture_vision_cancelled", "observed", n("visionCancelled"),
+                "\(n("visionCancelled")) Vision call(s) took longer than \(Int(VisionReadLimit.normal)) s and were cancelled so capture could go on; \(n("visionAbandoned")) did not return after the cancel and were left behind.")
+        }
         if n("captureRestarts") > 0 {
             add("capture_restarts", "observed", n("captureRestarts"),
                 "The capture was restarted during the run. Check the stall rows and the transport gaps around those moments.")
@@ -96,6 +105,7 @@ extension DiagnosticIssueDetector {
     /// Order for the verdict: recorded facts about stops first, then other facts, then suspicions.
     static func severityRank(_ finding: DiagnosticIssueFinding) -> Int {
         let stops: Set<String> = ["translation_service_unresponsive", "model_call_hung", "lane_stall_recovery", "capture_restarts",
+                                  "capture_read_stuck", "capture_vision_cancelled", // 2.8.3
                                   "memory_write_failure", "migration_recovery"]
         if stops.contains(finding.code) { return 0 }
         return finding.classification == "observed" ? 1 : 2

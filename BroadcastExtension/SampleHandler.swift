@@ -29,6 +29,9 @@ class SampleHandler: RPBroadcastSampleHandler {
     var heartbeatTimer: DispatchSourceTimer?
     var heartbeatConn: NWConnection?
     private var heartbeatFrames = 0
+    /// 2.8.0: when the OCR read now running began (behind `heartbeatLock`, never the OCR lock); nil between reads.
+    private var readBeganUptime: Double?
+    var ownWindowLinesDropped = 0, ownWindowShapePaused = 0 // 2.8.2: whole-broadcast totals (SampleHandler+OwnWindow.swift)
     private var lastSendUptime = ProcessInfo.processInfo.systemUptime
     private var candidateKey = ""
     private var sentKey = ""
@@ -40,6 +43,7 @@ class SampleHandler: RPBroadcastSampleHandler {
     // Recognition callbacks are serialized by recognitionLock. Reuse only the
     // request configuration; Vision replaces results on every perform call.
     var cachedRequest: VNRecognizeTextRequest?
+    let visionRunner = VisionRunner() // 2.8.3 (SampleHandler+VisionGuard.swift)
     var cachedRequestKey = ""
     private var lastUsefulText = Date()
     private var ocrSig: [UInt8] = []
@@ -179,13 +183,16 @@ class SampleHandler: RPBroadcastSampleHandler {
     /// 1.5 s (the normal case) nothing is sent, so with working frames this adds no traffic.
     private func sendHeartbeatIfQuiet() {
         heartbeatLock.lock()
-        let connection = heartbeatConn, framesSeen = heartbeatFrames, last = lastSendUptime
+        let connection = heartbeatConn, framesSeen = heartbeatFrames, last = lastSendUptime, began = readBeganUptime
         heartbeatLock.unlock()
         let now = ProcessInfo.processInfo.systemUptime
         guard let connection, now - last >= 1.5 else { return }
         let packet = Packet(kind: "ping", version: AppVersion.version, frames: framesSeen, lines: [],
                             memFreeMB: freeMB(), ts: Date().timeIntervalSince1970,
-                            captureSessionID: captureID, sentMonotonic: now)
+                            captureSessionID: captureID, sentMonotonic: now,
+                            readBusyMs: began.map { max(0, now - $0) * 1000 },
+                            readBusyInVision: began == nil ? nil : (visionRunner.busySeconds != nil), // 2.8.3
+                            visionCancelled: visionRunner.cancelled, visionAbandoned: visionRunner.abandoned)
         guard let data = try? JSONEncoder().encode(packet) else { return }
         connection.send(content: data, completion: .contentProcessed { _ in })
     }
@@ -240,7 +247,11 @@ class SampleHandler: RPBroadcastSampleHandler {
         framePlannedInterval = plan.interval * idleFactor
         frameRapidText = rapidText
         framePressure = pressure
-        guard !cfg.paused && cfg.appInterfaceVisible != true else { pausedSkipped += 1; return }
+        // 2.8.0 (ownWindowCapture): ScreenLingo beside another app (iPad Split View, Stage Manager, Slide Over) no longer
+        // pauses the capture; only a window covering most of the screen does. The app sends no window when the switch is off.
+        guard !cfg.paused, !OwnWindowCapture.pausesAll(visible: cfg.appInterfaceVisible == true, window: cfg.ownWindow,
+                                                        rotated: (cfg.rot ?? 0) != 0) else { pausedSkipped += 1; return }
+        if ownWindowShapeMismatch(sampleBuffer, cfg) { pausedSkipped += 1; ownWindowShapePaused += 1; return } // 2.8.1: frame shape is not the screen's
         // v2.0.0 G1: a pixel-identical frame after the confirmation dwell is
         // the second identical read; it replaces a second OCR pass.
         if cfg.pixelConfirmation == true, pendingPixelRead != nil,
@@ -353,6 +364,9 @@ class SampleHandler: RPBroadcastSampleHandler {
         defer { lastOCREndUptime = ProcessInfo.processInfo.systemUptime }
         let t0 = CFAbsoluteTimeGetCurrent()
         passes += 1
+        // 2.8.0: the heartbeat reports a read that has been running for long (a stuck reader).
+        heartbeatLock.lock(); readBeganUptime = ProcessInfo.processInfo.systemUptime; heartbeatLock.unlock()
+        defer { heartbeatLock.lock(); readBeganUptime = nil; heartbeatLock.unlock() }
 
         // Only read the chosen area, at reduced size: this is the big speed-up.
         let margin = 0.03
@@ -391,7 +405,7 @@ class SampleHandler: RPBroadcastSampleHandler {
         if cfg.legacyHeadStart == true, !focusEnabled, cfg.fastOCR != true, boost != 2, candidateCount == 0,
            frameLikelyNewText, !headStartHeld(cfg), freeMB() > 20, headStart.shouldRunPrePass() {
             let began = CFAbsoluteTimeGetCurrent()
-            if let fast = fastPass(img, cfg, y0, y1) {
+            if let fast = fastPass(img, cfg, y0, y1).map({ ownWindowFiltered($0, cfg) }), !fast.isEmpty { // 2.8.1: own window cut out
                 headStartPrePassMs = (CFAbsoluteTimeGetCurrent() - began) * 1000
                 headStartPrePasses += 1
                 let key = fast.map(\.t).joined(separator: "\n")
@@ -422,6 +436,8 @@ class SampleHandler: RPBroadcastSampleHandler {
                 lines = ocr(enhanced(img), cfg, y0, y1)
             }
         }
+        // 2.8.0 (ownWindowCapture): text inside ScreenLingo's own window is never read.
+        lines = ownWindowFiltered(lines, cfg) // 2.8.1: the 2.8.0 filter, now shared with the quick read
         // A successful contrast retry is a successful read too. Otherwise the
         // old empty streak could clear the caption after just one later miss.
         let lineBounds = lines.map { (center: $0.y, height: $0.h, confidence: $0.confidence ?? 0) }
@@ -632,6 +648,10 @@ class SampleHandler: RPBroadcastSampleHandler {
                 packet.headStartMissed = headStartMissed
                 packet.headStartPrePassMs = prePassMs
                 packet.extraReadReasons = reasons
+            }
+            if config.ownWindow != nil || ownWindowLinesDropped > 0 || ownWindowShapePaused > 0 { // 2.8.2
+                packet.ownWindowLinesDropped = ownWindowLinesDropped
+                packet.ownWindowShapePaused = ownWindowShapePaused
             }
             return try? JSONEncoder().encode(packet)
         }

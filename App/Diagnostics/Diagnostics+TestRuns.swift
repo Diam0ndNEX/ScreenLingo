@@ -147,10 +147,15 @@ extension Diagnostics {
             ? FlaggedCaptionStore.shared.notes(from: snapshots.map(\.startedAt).min() ?? Date(),
                                                to: snapshots.map(\.endedAt).max() ?? Date())
             : []
+        // 2.8.2: the caption log of these runs (input, output, outcome, timing), only while the setting is on.
+        let captions = CaptionLogStore.enabled
+            ? await CaptionLogStore.shared.entries(from: snapshots.map(\.startedAt).min() ?? Date(),
+                                                   to: snapshots.map(\.endedAt).max() ?? Date())
+            : []
         do {
             let url = try await exportWriter.exportCombinedReport(snapshots,
                 version: AppVersion.version, build: AppVersion.build,
-                runs: testRuns.filter { ordered.contains($0.id) }.map(\.reportInfo), flagged: flagged)
+                runs: testRuns.filter { ordered.contains($0.id) }.map(\.reportInfo), flagged: flagged, captions: captions)
             Sharer.present([url])
             archiveStatus = "Test report ready"
         } catch {
