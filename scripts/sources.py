@@ -36,3 +36,14 @@ def read_source(name):
     if not files:
         raise FileNotFoundError("No Swift source named " + name + " under " + ", ".join(SOURCE_DIRS))
     return "\n".join(p.read_text(encoding="utf-8") for p in files)
+
+
+def ci_text():
+    """3.0.0: what CI runs: the workflow, the ci scripts it calls, and every scripts/test_*.py ci_python.sh picks up."""
+    here = Path(__file__).resolve().parent
+    text = (here.parent / ".github/workflows/build.yml").read_text()
+    for name in ("ci_python.sh", "ci_swift.sh", "ci_build.sh"):
+        assert f"scripts/{name}" in text, f"build.yml does not call {name}"
+        text += (here / name).read_text()
+    assert "for t in scripts/test_*.py" in text
+    return text + "".join(f"\nscripts/{p.name}" for p in sorted(here.glob("test_*.py")))

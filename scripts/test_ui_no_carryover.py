@@ -185,12 +185,8 @@ if "screenlingo" not in (root / "project.yml").read_text() or "onOpenURL" not in
     fail("U2", "deep links are not wired")
 
 # Tests are wired into CI
-# 3.0.0: the steps live in scripts/ci_*.sh; the workflow file only calls them.
-ci = (root / ".github/workflows/build.yml").read_text()
-if "scripts/ci_python.sh" in ci and "scripts/ci_swift.sh" in ci:
-    ci += (root / "scripts/ci_swift.sh").read_text()
-    if "scripts/test_*.py" in (root / "scripts/ci_python.sh").read_text():
-        ci += "test_ui_no_carryover.py"
+from sources import ci_text
+ci = ci_text()  # 3.0.0: the steps live in scripts/ci_*.sh
 if "test_ui_no_carryover.py" not in ci or "Tests/Navigation/main.swift" not in ci:
     fail("12.10", "guard script or navigation test is not wired into CI")
 

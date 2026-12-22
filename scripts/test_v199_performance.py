@@ -25,7 +25,8 @@ service = read("App/ModeTranslationService.swift")
 diagnostics = read_source("Diagnostics")
 archive = read("App/DiagnosticArchive.swift")
 memory = read_source("TranslationMemoryStore")
-workflow = read(".github/workflows/build.yml")
+from sources import ci_text
+workflow = ci_text()
 
 assert 'static let version = "3.0.0"' in shared
 assert "static let build = 138" in shared
@@ -95,7 +96,7 @@ assert "legacyAdaptiveLowYieldSkips" in archive
 assert "CREATE TABLE" in memory
 assert "branches: [main, \"claude/**\"]" in workflow  # 2.7.2: CI runs on main (was the old codex branch)
 assert "claude/**" in workflow
-assert "Verify v1.9.9 recovery and OCR regression contract" in workflow
+assert "scripts/test_v199_performance.py" in workflow
 
 print("v1.9.9 nominal/fair, custom preset, exact-lane and A/B wiring contract passed")
 
