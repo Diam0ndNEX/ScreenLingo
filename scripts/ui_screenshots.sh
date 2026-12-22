@@ -13,6 +13,8 @@ FIXTURES=(idle idle-pack-missing starting live-short live-long paused attention-
           settings-root settings-caption settings-interface languages-sheet onboarding area-editor compose-active kit
           run-saved run-no-timing run-skipped attention-window-closed
           library-sessions library-words library-transcript)
+# 3.0.0: ONLY="idle live-short" shoots just these.
+[ -n "${ONLY:-}" ] && read -r -a FIXTURES <<< "$ONLY"
 rm -rf "$OUT"
 mkdir -p "$OUT"
 printf '%s\n' "${FIXTURES[@]}" > "$OUT/fixtures.txt"
@@ -85,8 +87,17 @@ shoot_device() {
     xcrun simctl delete "$udid" || true
 }
 
-[ "${QUICK:-0}" = 1 ] || shoot_device iphone-se "iPhone SE (3rd generation)|iPhone SE (2nd generation)|iPhone 16e"
-shoot_device iphone-16-pro "iPhone 16 Pro|iPhone 17 Pro|iPhone 15 Pro"
-# 2.7.0: an iPad, so the split views, the sidebar and the two-column Translate layout are seen too.
-[ "${QUICK:-0}" = 1 ] || shoot_device ipad-13 "iPad Pro 13-inch (M5)|iPad Pro 13-inch (M4)|iPad Air 13-inch (M3)|iPad Air 13-inch (M2)|iPad Pro (12.9-inch) (6th generation)"
-echo "Screenshots: $(find "$OUT" -name '*.png' | wc -l | tr -d ' ')"
+# 3.0.0: DEVICES picks the devices (the workflow runs one per job, all at the same time). Without it: all, or only the
+# iPhone 16 Pro class with QUICK=1.
+if [ -z "${DEVICES:-}" ]; then
+    DEVICES="iphone-se iphone-16-pro ipad-13"; [ "${QUICK:-0}" = 1 ] && DEVICES="iphone-16-pro"
+fi
+for d in $DEVICES; do
+    case $d in
+        iphone-se) shoot_device iphone-se "iPhone SE (3rd generation)|iPhone SE (2nd generation)|iPhone 16e" ;;
+        iphone-16-pro) shoot_device iphone-16-pro "iPhone 16 Pro|iPhone 17 Pro|iPhone 15 Pro" ;;
+        # 2.7.0: an iPad, so the split views, the sidebar and the two-column Translate layout are seen too.
+        ipad-13) shoot_device ipad-13 "iPad Pro 13-inch (M5)|iPad Pro 13-inch (M4)|iPad Air 13-inch (M3)|iPad Air 13-inch (M2)|iPad Pro (12.9-inch) (6th generation)" ;;
+        *) echo "unknown device $d"; exit 1 ;;
+    esac
+done

@@ -1,8 +1,17 @@
 name: UI screenshots
-# ScreenLingo 2.1.0 spec §13.8: fixture screenshots and contact sheets on the iPhone simulator.
-# 2.6.2: manual only. Two macOS jobs per push delayed every build; run it from the Actions tab when the UI changes.
+# Fixture screenshots on simulators. By hand only (Actions tab), when the UI changes. 3.0.0: one job per device, at the
+# same time; large text sizes only when asked for.
 on:
   workflow_dispatch:
+    inputs:
+      large_text:
+        description: Also shoot accessibility text sizes (twice the time)
+        type: boolean
+        default: false
+      only:
+        description: Only these fixtures, separated by spaces (empty = all)
+        type: string
+        default: ""
 concurrency:
   group: ui-screenshots-${{ github.ref }}
   cancel-in-progress: true
@@ -11,48 +20,35 @@ permissions:
 jobs:
   screenshots:
     runs-on: macos-latest
-    timeout-minutes: 60
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [iphone-se, iphone-16-pro, ipad-13]
     steps:
       - uses: actions/checkout@v4
       - uses: maxim-lobanov/setup-xcode@v1
         with:
           xcode-version: "26.6"
-      - name: Generate app icon and install Pillow
+      - name: Icon and project
         run: |
           python3 -m venv .venv
-          . .venv/bin/activate
-          pip install pillow
-          python scripts/make_icon.py App/Assets.xcassets
-      - run: brew install xcodegen && xcodegen generate
-      - name: Capture every fixture (2 devices × Light/Dark × default/AX3 text)
-        timeout-minutes: 45
+          .venv/bin/pip install -q pillow
+          .venv/bin/python scripts/make_icon.py App/Assets.xcassets
+          HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
+          xcodegen generate
+      - name: Capture
         env:
-          QUICK: ${{ github.event_name == 'push' && '1' || '0' }}
+          DEVICES: ${{ matrix.device }}
+          QUICK: ${{ inputs.large_text && '0' || '1' }}
+          ONLY: ${{ inputs.only }}
         run: bash scripts/ui_screenshots.sh
-      - name: Build contact sheets
-        run: |
-          . .venv/bin/activate
-          python scripts/make_contact_sheet.py ui-screenshots
-      - name: Summary
-        if: always()
-        run: |
-          {
-            echo "## UI screenshots"
-            echo "Devices used:"
-            sed 's/^/- /' ui-screenshots/devices.txt 2>/dev/null || echo "- none (capture failed)"
-            echo "PNG count: $(find ui-screenshots -name '*.png' 2>/dev/null | wc -l | tr -d ' ')"
-            echo "Download **ui-contact-sheets** for one image per device."
-          } >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ui-contact-sheets
-          path: ui-screenshots/contact-*.jpg
-          if-no-files-found: error
-          retention-days: 90
+      - name: Contact sheet
+        run: .venv/bin/python scripts/make_contact_sheet.py ui-screenshots
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ui-screenshots
+          name: ui-${{ matrix.device }}
           path: ui-screenshots
-          if-no-files-found: warn
-          retention-days: 90
+          if-no-files-found: error
+          retention-days: 30
