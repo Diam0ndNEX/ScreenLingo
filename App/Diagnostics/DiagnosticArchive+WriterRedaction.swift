@@ -23,7 +23,7 @@ extension DiagnosticExportWriter {
                 "heartbeat_timeout", "capture_connected", "idle_auto_pause", "session_time_limit",
                 "thermal_nominal", "thermal_fair", "thermal_serious", "thermal_critical", "detail_suspended_thermal", "pip_auto_open_skipped_not_active", "pip_start_unsupported", "pip_start_not_possible", "pip_start_not_hosted", "pip_start_failed", "pip_audio_session_failed",
                 "changing_group_preferred", "dominant_group", "queue_replaced",
-                "preserved_confirmed_work", "confirmed_handoff_deferred",
+                "preserved_confirmed_work", "confirmed_handoff_deferred", "worse_reading_ignored",
                 "adaptive_speculation_backoff", "slow_tail", "handoff_expired", "handoff_replayed", "enqueue_failed",
                 "warmup_started", "warmup_succeeded", "warmup_failed",
                 "warmup_model_submitted", "speculative_model_submitted", "confirmed_model_submitted", "model_batch_cancelled",
@@ -80,6 +80,8 @@ extension DiagnosticExportWriter {
             "eagerSpeculationAB", "finishRunningAB", "duplicateLinesAB", "streamCallsAB",
             // 2.5.4
             "manyLinesAB", "captionLinesAB", "captionJoinAB", "growthSettleAB", "stallWatchdogAB", "looseMemoryReuseAB", "memoryCareAB", "stableDisplayAB", "learnedEarlyStartAB", "quickHangLimitAB", "ownWindowCaptureAB", "stableTranslationAB", "growthPunctuationReleaseAB", "costAwareEarlyStartAB", "skipTargetLanguageAB",
+            // 3.0.0
+            "captionZoneAB", "readingEvidenceAB",
             // 2.2.1 (D4, E12)
             "idleMinutes", "sessionLimit", "autoOpenPiP", "winSize", "textSize", "pipFont", "theme", "showOriginal",
             "highlightNames", "pipScale", "pipWeight", "pipAlignment", "pipPadding",

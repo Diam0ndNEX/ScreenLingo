@@ -63,6 +63,7 @@ extension SampleHandler {
         case .cancelled, .abandoned:
             cachedRequest = nil; cachedRequestKey = ""
             cachedFastRequest = nil; cachedFastRequestKey = ""
+            requestPool.removeAll() // 3.0.0
             return false
         }
     }

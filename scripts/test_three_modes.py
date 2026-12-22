@@ -179,7 +179,8 @@ assert 'r.usesLanguageCorrection = fast ? false : (cfg.correction ?? true)' in c
 assert 'c.confidence >= Float(min(0.95, max(0.1, cfg.confidence ?? 0.3)))' in capture
 assert 'fastOCR: flag("fastOCR", false)' in engine and '"fastOCR": false' in engine
 # A thrown-away focused read forces the next frame to be read; it never skips a read.
-assert capture.count('forceBroadRead = true') == 1 and 'guard ordinaryDue || mayProbeEarly || watchTriggered || forcedRead else' in capture
+# 3.0.0: 2 (was 1), a caption-zone read that cannot be used also forces a whole-area read on the next frame.
+assert capture.count('forceBroadRead = true') == 2 and 'guard ordinaryDue || mayProbeEarly || watchTriggered || forcedRead else' in capture
 tracker = read('Shared/AdaptivePipeline.swift')
 assert 'let normal = reads >= max(1, required) && (!adaptive || confidence >= max(minimumConfidence, 0.72))' in tracker
 # The Apple call no longer starts from a new main-actor task; the lane is still held until the call returns.
@@ -277,7 +278,7 @@ eager = read('App/Engine/TranslatorEngine+EagerSpeculation.swift')
 loop = read_source('LoopbackServer')
 # Eager early translation: a switch (default on, pinned, toggle, reset, report label), Legacy only, confirmed first.
 assert '("legacyEagerSpeculation", "legacyEagerSpeculationPinned", "eagerSpeculationAB")' in v251
-assert 'for item in v250Switches + v251Switches + v254Switches + v255Switches + v256Switches + v260Switches + v261Switches + v263Switches + v264Switches + v265Switches + v280Switches + v283Switches {' in work  # 2.6.4, 2.8.0, 2.8.3: changed with the code
+assert 'for item in v250Switches + v251Switches + v254Switches + v255Switches + v256Switches + v260Switches + v261Switches + v263Switches + v264Switches + v265Switches + v280Switches + v283Switches + v300Switches {' in work  # 2.6.4, 2.8.0, 2.8.3: changed with the code
 assert '@AppStorage("legacyEagerSpeculation") private var legacyEagerSpeculation = true' in experimental and experimental.count('"legacyEagerSpeculation"') == 2
 assert archive.count('"eagerSpeculationAB"') == 2 and 'v251ReportLabels' in archive
 assert 'enabled && busy && confirmedRunning && !confirmedQueued' in v251, 'never queued while confirmed work waits'
@@ -570,7 +571,7 @@ v280 = read_source('TranslationSystem')
 for key in ('ownWindowCapture', 'stableTranslation', 'growthPunctuationRelease', 'costAwareEarlyStart'):
     assert f'("{key}", "{key}Pinned", "{key}AB")' in v280, key
     assert f'@AppStorage("{key}") private var {key} = true' in read_source('ExperimentalFeaturesView'), key
-assert 'v264Switches + v265Switches + v280Switches + v283Switches {' in read_source('SharedTranslationWork'), 'pinned at session start'
+assert 'v264Switches + v265Switches + v280Switches + v283Switches + v300Switches {' in read_source('SharedTranslationWork'), 'pinned at session start'
 ext280 = read_source('SampleHandler')
 assert '!OwnWindowCapture.pausesAll(visible: cfg.appInterfaceVisible == true, window: cfg.ownWindow,' in ext280
 # 2.8.1: the filter moved into SampleHandler+OwnWindow.swift and also runs on the quick first read.

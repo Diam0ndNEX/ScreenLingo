@@ -784,6 +784,7 @@ final class TranslatorEngine: ObservableObject {
     var specLearner = SpecConfidenceLearner() // 2.6.5
     var firstReadings = FirstReadingBook() // 2.6.5
     var translationStability = TranslationStability() // 2.8.0
+    var readingEvidence = ReadingEvidence() // 3.0.0
     var sentOwnWindow: [Double]? // 2.8.0: ScreenLingo's window as last sent to the capture
     var v282 = V282EngineState() // 2.8.2 (TranslatorEngine+CaptionLog.swift)
     var v281 = V281EngineState() // 2.8.1 (TranslatorEngine+OwnWindowStatus.swift)

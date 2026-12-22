@@ -69,6 +69,7 @@ extension SampleHandler {
         let fast = cfg.fastOCR == true
         let key = "\(cfg.lang)|\(cfg.correction ?? true)|\(span)|\(fast)"
         if key == cachedRequestKey, let request = cachedRequest { return request }
+        if let request = requestPool[key] { cachedRequest = request; cachedRequestKey = key; return request }
         let r = VNRecognizeTextRequest()
         // v2.0.0 G3 experiment: .fast without language correction. A report
         // on Apple's forums describes an iOS 27 .accurate regression; .fast
@@ -85,6 +86,8 @@ extension SampleHandler {
         }
         cachedRequest = r
         cachedRequestKey = key
+        if requestPool.count >= 6 { requestPool.removeAll() }
+        requestPool[key] = r
         return r
     }
 

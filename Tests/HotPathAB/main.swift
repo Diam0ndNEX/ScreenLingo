@@ -479,6 +479,15 @@ private func syntheticCaption(mode: TranslationSystem, candidate: CandidateIdent
             precondition(!OwnWindowCapture.pausesAll(visible: false, window: nil, rotated: false), "2.8.0: an app in the background never pauses")
             precondition(OwnWindowCapture.pausesAll(visible: true, window: nil, rotated: false), "2.8.0: unknown window pauses as before")
             precondition(OwnWindowCapture.pausesAll(visible: true, window: [0, 0, 1, 1], rotated: false), "2.8.0: full screen pauses")
+            CaptionZoneChecks.run()
+            ReadingEvidenceChecks.run()
+            TranslationHotPathAB.pinSettings()
+            precondition(TranslationHotPathAB.captionZone && TranslationHotPathAB.readingEvidence, "3.0.0: on by default")
+            standard.set(false, forKey: "captionZone"); TranslationHotPathAB.pinSettings()
+            precondition(!TranslationHotPathAB.captionZone && TranslationHotPathAB.readingEvidence, "3.0.0: turns off alone")
+            standard.removeObject(forKey: "captionZone")
+            for item in TranslationHotPathAB.v300Switches { standard.removeObject(forKey: item.pinned) }
+            precondition(Set(TranslationHotPathAB.v300Switches.map(\.report)) == Set(TranslationHotPathAB.v300ReportLabels.map(\.key)), "3.0.0: labels")
             // 2.8.3: target-language gate, Vision time limit, switch.
             let en283 = ["en": 0.97, "pt": 0.01], pt283 = ["pt": 0.95, "en": 0.03], mixed283 = ["en": 0.92, "pt": 0.07]
             precondition(TargetLanguageGate.isAlreadyTarget("Stranger things react to Will as Jason", hypotheses: en283, target: "en", source: "pt"), "2.8.3: English UI text skipped")
@@ -631,5 +640,116 @@ private func syntheticCaption(mode: TranslationSystem, candidate: CandidateIdent
 
         print("v1.9.6 timed software A/B matrix passed: LL, Legacy, exact multi-line plans, correction, memory and late model completion")
         print("Synthetic values are not physical Apple model latency measurements")
+    }
+}
+
+
+/// 3.0.0: a simulated screen (lines with a place and a time) read the way the capture extension reads it.
+private enum CaptionZoneChecks {
+    struct Text { var line: CaptionZone.Line; var from: Double; var to: Double }
+    struct Result { var whole = 0; var narrow = 0; var seen: [String: Double] = [:]; var kept: [[String]] = [] }
+
+    static func line(_ t: String, _ y: Double, x: Double = 0.5, h: Double = 0.04) -> CaptionZone.Line {
+        CaptionZone.Line(text: t, x: x, y: y, h: h)
+    }
+
+    static func play(_ screen: [Text], seconds: Double, step: Double = 0.2, urgent: (Double) -> Bool = { _ in false }) -> Result {
+        var zone = CaptionZone(), out = Result(), t = 0.0
+        while t < seconds {
+            let scan = zone.scan(at: t, y0: 0, y1: 1, context: "a", urgent: urgent(t))
+            let visible = screen.filter { $0.from <= t && t < $0.to }.map(\.line)
+                .filter { $0.y >= scan.y0 && $0.y <= scan.y1 }
+            if scan.narrow { out.narrow += 1 } else { out.whole += 1 }
+            switch zone.observe(visible, scan: scan, at: t) {
+            case .readAll: t += 0.03
+            case .use(let lines, let keep):
+                precondition(lines.count == keep.count && zip(lines, keep).allSatisfy { visible[$1] == $0 })
+                for l in lines where out.seen[l.text] == nil { out.seen[l.text] = t }
+                out.kept.append(lines.map(\.text))
+                t += step
+            }
+        }
+        return out
+    }
+
+    static func run() {
+        let words = ["Ele foi embora ontem", "Por que você fez isso", "Nunca mais volte aqui", "A cidade está em chamas",
+                     "Precisamos fugir agora", "Onde está a minha irmã", "O rei quer falar contigo", "Isto é uma armadilha",
+                     "Corre para o barco", "Ninguém vai acreditar", "Tudo acabou para nós", "Olha para o céu"]
+        // Subtitles at the bottom, a watermark at the top.
+        var video = words.enumerated().map { Text(line: line($1, 0.12), from: Double($0) * 2.4 + 0.5, to: Double($0) * 2.4 + 2.6) }
+        video.append(Text(line: line("NYARZ", 0.92), from: 0, to: 99))
+        let film = play(video, seconds: 29)
+        for (i, w) in words.enumerated() {
+            guard let at = film.seen[w] else { preconditionFailure("3.0.0 zone: lost a subtitle: \(w)") }
+            precondition(at - (Double(i) * 2.4 + 0.5) <= 0.45, "3.0.0 zone: \(w) seen after \(at)")
+        }
+        precondition(film.narrow > film.whole, "3.0.0 zone: mostly narrow reads (\(film.narrow) of \(film.narrow + film.whole))")
+        precondition(film.kept.suffix(30).allSatisfy { !$0.contains("NYARZ") }, "3.0.0 zone: background is left out consistently")
+        // Text everywhere (a feed being scrolled): never a zone.
+        var feed: [Text] = []
+        for i in 0..<14 { for (k, y) in [0.15, 0.4, 0.65, 0.9].enumerated() {
+            feed.append(Text(line: line("\(words[(i * 5 + k * 3) % 12]) \(words[(i + k * 7) % 12])", y), from: Double(i) * 1.5, to: Double(i + 1) * 1.5)) } }
+        precondition(play(feed, seconds: 20).narrow == 0, "3.0.0 zone: a changing page is read whole")
+        // A line far outside the zone is found in time, also while every read is urgent.
+        var surprise = video
+        surprise.append(Text(line: line("CAPÍTULO SETE O REGRESSO", 0.8), from: 20.1, to: 26))
+        for hurry in [false, true] {
+            let found = play(surprise, seconds: 29, urgent: { _ in hurry }).seen["CAPÍTULO SETE O REGRESSO"]
+            precondition(found != nil && found! - 20.1 <= (hurry ? 1.9 : 1.1), "3.0.0 zone: outside text seen in time \(String(describing: found))")
+        }
+        // A cut line, an empty zone, a new context.
+        var zone = CaptionZone()
+        for i in 0..<6 {
+            let t = Double(i) * 2
+            let scan = zone.scan(at: t, y0: 0, y1: 1, context: "a", urgent: false)
+            precondition(!scan.narrow)
+            _ = zone.observe([line(words[i], 0.4)], scan: scan, at: t)
+        }
+        let narrow = zone.scan(at: 10.2, y0: 0, y1: 1, context: "a", urgent: false)
+        precondition(narrow.narrow && narrow.y0 < 0.36 && narrow.y1 > 0.44 && narrow.y1 - narrow.y0 < 0.4, "3.0.0 zone: \(narrow)")
+        precondition(zone.observe([line("Uma linha cortada", narrow.y1 - 0.01)], scan: narrow, at: 10.2) == .readAll, "3.0.0 zone: a cut line is read again")
+        let again = zone.scan(at: 10.25, y0: 0, y1: 1, context: "a", urgent: true)
+        precondition(!again.narrow, "3.0.0 zone: the whole area follows at once")
+        _ = zone.observe([line(words[5], 0.4)], scan: again, at: 10.25)
+        let third = zone.scan(at: 10.4, y0: 0, y1: 1, context: "a", urgent: false)
+        precondition(third.narrow && zone.observe([], scan: third, at: 10.4) == .readAll, "3.0.0 zone: vanished text is checked on the whole area")
+        let gone = zone.scan(at: 10.5, y0: 0, y1: 1, context: "a", urgent: false)
+        precondition(!gone.narrow && zone.observe([], scan: gone, at: 10.5) == .use([], keep: []))
+        let calm = zone.scan(at: 10.7, y0: 0, y1: 1, context: "a", urgent: false)
+        precondition(calm.narrow && zone.observe([], scan: calm, at: 10.7) == .use([], keep: []), "3.0.0 zone: a quiet screen is read cheaply")
+        precondition(!zone.scan(at: 10.8, y0: 0, y1: 1, context: "b", urgent: true).narrow, "3.0.0 zone: rotation, area or language start again")
+        // Same line: OCR noise and counters; different line: other words.
+        precondition(CaptionZone.isKnown(line("12:34", 0.9), line("12:35", 0.9)) && CaptionZone.isKnown(line("NYARZ", 0.9), line("NYAR2", 0.905)))
+        precondition(!CaptionZone.isKnown(line(words[0], 0.1), line(words[1], 0.1)) && !CaptionZone.isKnown(line("NYARZ", 0.9), line("NYARZ", 0.2)))
+        precondition(BoundedEdit.distance(Array("kitten"), Array("sitting"), limit: 5) == 3 && BoundedEdit.distance(Array("abc"), Array("xyz"), limit: 1) == 2 && BoundedEdit.distance([], Array("ab"), limit: 5) == 2)
+        print("3.0.0 caption zone: \(film.narrow) of \(film.narrow + film.whole) simulated reads were narrow, no subtitle lost")
+    }
+}
+
+private enum ReadingEvidenceChecks {
+    static func run() {
+        var e = ReadingEvidence()
+        for t in ["Tia Cassipsi chegou agora", "Onde está a Cassipsi hoje", "Foi a Cassipsi que disse", "A Drexler fugiu para longe"] { e.learn(t) }
+        let shown = "Obrigada por tudo Tia Cassipsi amiga"
+        precondition(e.isWorse("Obrigada por tudo Tia Cassiosi amiga", than: shown, age: 1), "3.0.0 evidence: known word turned into an unknown look-alike")
+        precondition(!e.isWorse(shown, than: "Obrigada por tudo Tia Cassiosi amiga", age: 1), "3.0.0 evidence: the correction always goes through")
+        precondition(!e.isWorse("Obrigada por tudo Tia Cassiosi amiga", than: shown, age: 5), "3.0.0 evidence: only the subtitle on screen")
+        precondition(!e.isWorse("Obrigada por tudo Tia Cassiosi amiga hoje", than: shown, age: 1), "3.0.0 evidence: more words are new text")
+        precondition(!e.isWorse(shown, than: shown, age: 1), "3.0.0 evidence: identical text is not its business")
+        for _ in 0..<4 { e.learn("menino bonito correu depressa"); e.learn("outra frase muito diferente") }
+        precondition(!e.isWorse("o menina bonito correu", than: "o menino bonito correu", age: 1), "3.0.0 evidence: a word ending is meaning")
+        precondition(!e.isWorse("o gato 1234 correu", than: "o gato 1235 correu", age: 1), "3.0.0 evidence: numbers")
+        var repeated = ReadingEvidence()
+        for _ in 0..<5 { repeated.learn("Tia Cassipsi chegou agora") }
+        precondition(repeated.sightings("Cassipsi") == 0, "3.0.0 evidence: a caption is not evidence for itself")
+        repeated.learn("Outra frase muito diferente")
+        precondition(repeated.sightings("Cassipsi") == 1, "3.0.0 evidence: re-reads count once")
+        // A misread caption on screen: the correct reading that follows is recognised as the better one.
+        e.learn("Obrigada por tudo Tia Cassiosi amiga")
+        precondition(e.isWorse("Obrigada por tudo Tia Cassiosi amiga", than: shown, age: 0), "3.0.0 evidence: shown misread, then corrected")
+        e.forget()
+        precondition(e.sightings("Cassipsi") == 0)
+        print("3.0.0 reading evidence passed")
     }
 }

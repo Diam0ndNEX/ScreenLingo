@@ -45,6 +45,8 @@ class SampleHandler: RPBroadcastSampleHandler {
     var cachedRequest: VNRecognizeTextRequest?
     let visionRunner = VisionRunner() // 2.8.3 (SampleHandler+VisionGuard.swift)
     var cachedRequestKey = ""
+    /// 3.0.0: requests for the sizes in use (whole area and zone take turns). Emptied with the cached request.
+    var requestPool: [String: VNRecognizeTextRequest] = [:]
     private var lastUsefulText = Date()
     private var ocrSig: [UInt8] = []
     private let perf = OSSignposter(subsystem: "com.diam0ndnex.screenlingo", category: "capture")
@@ -112,6 +114,10 @@ class SampleHandler: RPBroadcastSampleHandler {
     // 2.5.0. All of this is read and written only while `recognitionLock` is held.
     /// Item E: changed focused reads that were used without reading the whole area again.
     private var trustedBandReads = 0
+    /// 3.0.0 (SampleHandler+CaptionZone.swift): the learned subtitle band and whole-broadcast totals.
+    var captionZone = CaptionZone()
+    var zoneUrgent = false
+    var zoneReads = 0, zoneWholeReads = 0, zoneRejected = 0
     /// Item F: the fast first pass of a Legacy read, its score, and the text of the last pass not judged yet.
     private var headStart = HeadStartGovernor()
     private var headStartKey: String?
@@ -353,6 +359,7 @@ class SampleHandler: RPBroadcastSampleHandler {
         lastRun = now
         forceBroadRead = false
         frameLikelyNewText = watchTriggered || captionWatch == nil
+        zoneUrgent = watchTriggered || candidateCount > 0
         readStartedAt = now.timeIntervalSince1970
         readStartedMonotonic = ProcessInfo.processInfo.systemUptime
         autoreleasepool { recognize(pb, orientation, cfg, edge: plan.edge) }
@@ -376,7 +383,10 @@ class SampleHandler: RPBroadcastSampleHandler {
             context: "\(orientation.rawValue)|\(cfg.rot ?? 0)|\(cfg.rev ?? 0)|\(cfg.lang)|\(cfg.y0)|\(cfg.y1)",
             useBand: cfg.trustedCaptionBand == true) :
             CaptionFocus.Scan(y0: broadY0, y1: broadY1, broad: true)
-        let y0 = focus.y0, y1 = focus.y1
+        // 3.0.0: Legacy reads the learned subtitle band when there is one.
+        let zoneScan = planCaptionZone(cfg, y0: broadY0, y1: broadY1,
+            context: "\(orientation.rawValue)|\(cfg.rot ?? 0)|\(cfg.rev ?? 0)|\(cfg.lang)")
+        let y0 = zoneScan?.y0 ?? focus.y0, y1 = zoneScan?.y1 ?? focus.y1
         var edge = plannedEdge
         if freeMB() < 15 { edge = min(edge, 800) }          // memory getting tight
 
@@ -388,7 +398,7 @@ class SampleHandler: RPBroadcastSampleHandler {
                           width: ext.width, height: ext.height * (y1 - y0))
         var img = base.cropped(to: crop)
             .transformed(by: CGAffineTransform(translationX: -crop.minX, y: -crop.minY))
-        let longEdge = max(crop.width, crop.height)
+        let longEdge = zoneScan == nil ? max(crop.width, crop.height) : zoneReferenceEdge(ext, y0: broadY0, y1: broadY1)
         if longEdge > edge {
             let s = edge / longEdge
             img = img.transformed(by: CGAffineTransform(scaleX: s, y: s))
@@ -427,6 +437,16 @@ class SampleHandler: RPBroadcastSampleHandler {
             }
         }
         var lines = ocr(boost == 2 ? enhanced(img) : img, cfg, y0, y1)
+        if let zoneScan, zoneScan.narrow {
+            lines = ownWindowFiltered(lines, cfg)
+            if !applyCaptionZone(&lines, zoneScan) {
+                // Nothing found in the band, or a line is cut by its edge: the whole area is read on the next frame.
+                lastOcrMs = (CFAbsoluteTimeGetCurrent() - t0) * 1000
+                forceBroadRead = true
+                discardedFocusedReadAt = readStartedMonotonic
+                return
+            }
+        }
         if lines.isEmpty {
             emptyReads.primaryEmpty()
             totalEmptyOCRPasses += 1
@@ -438,6 +458,7 @@ class SampleHandler: RPBroadcastSampleHandler {
         }
         // 2.8.0 (ownWindowCapture): text inside ScreenLingo's own window is never read.
         lines = ownWindowFiltered(lines, cfg) // 2.8.1: the 2.8.0 filter, now shared with the quick read
+        if let zoneScan, !zoneScan.narrow { _ = applyCaptionZone(&lines, zoneScan) } // 3.0.0: learns, drops background
         // A successful contrast retry is a successful read too. Otherwise the
         // old empty streak could clear the caption after just one later miss.
         let lineBounds = lines.map { (center: $0.y, height: $0.h, confidence: $0.confidence ?? 0) }
@@ -648,6 +669,11 @@ class SampleHandler: RPBroadcastSampleHandler {
                 packet.headStartMissed = headStartMissed
                 packet.headStartPrePassMs = prePassMs
                 packet.extraReadReasons = reasons
+                if config.captionZone == true {
+                    packet.zoneReads = zoneReads
+                    packet.zoneWholeReads = zoneWholeReads
+                    packet.zoneRejected = zoneRejected
+                }
             }
             if config.ownWindow != nil || ownWindowLinesDropped > 0 || ownWindowShapePaused > 0 { // 2.8.2
                 packet.ownWindowLinesDropped = ownWindowLinesDropped

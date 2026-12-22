@@ -139,6 +139,8 @@ extension TranslatorEngine {
             }
             return
         }
+        // 3.0.0 (switch readingEvidence): a worse reading of the subtitle on screen is not translated again.
+        if !replayed, p.stable != false, ignoresWorseReading(candidateTexts, packet: p, now: now) { return }
         // 2.5.6: a subtitle that is still growing waits until it stops, then only its last state is handled
         // (Legacy, switch growthSettle). A held reading is replayed once, so the replay skips this step.
         if !replayed, p.stable != false,

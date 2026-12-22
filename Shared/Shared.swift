@@ -208,6 +208,10 @@ struct Packet: Codable {
     var readBusyInVision: Bool? = nil
     var visionCancelled: Int? = nil
     var visionAbandoned: Int? = nil
+    /// 3.0.0, whole-broadcast totals: reads of the subtitle band, reads of the whole area, band reads thrown away.
+    var zoneReads: Int? = nil
+    var zoneWholeReads: Int? = nil
+    var zoneRejected: Int? = nil
 }
 
 /// App → extension (sent back over the same localhost link)
@@ -266,6 +270,8 @@ struct Config: Codable, Equatable {
     /// 2.8.1: the screen (as the person sees it) is wider than tall; frames of the other shape are paused while
     /// ownWindow is set. Nil from an older app: the 2.8.0 rule.
     var screenLandscape: Bool? = nil
+    /// 3.0.0 (nil from an older app means off): Legacy reads the learned subtitle band (CaptionZone).
+    var captionZone: Bool? = nil
 }
 
 /// Keeps the old memory context exactly unchanged unless a genuinely

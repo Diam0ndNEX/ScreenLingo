@@ -6,7 +6,9 @@ enum V250Names {
     /// Whole-session counts.
     static let counters = [
         "captureStartWarmups", "quietRewarms", "trustedBandReads",
-        "headStartPrePasses", "headStartSent", "headStartConfirmed", "headStartMissed"
+        "headStartPrePasses", "headStartSent", "headStartConfirmed", "headStartMissed",
+        // 3.0.0
+        "zoneReads", "zoneWholeReads", "zoneRejected", "worseReadingsIgnored"
     ] + extraReadCounters
     /// Why a confirmation needed another OCR read (item C). The order is the order of `Packet.extraReadReasons`.
     static let extraReadCounters = [

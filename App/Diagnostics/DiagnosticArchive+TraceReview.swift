@@ -44,7 +44,7 @@ enum DiagnosticTraceReview {
         "legacy_eager_speculation_queued", // 2.5.1
         "legacy_speculation_saved_memory_backoff", "legacy_speculation_low_yield_backoff",
         // found by guard C2 in 2.2.1: recorded by Diagnostics but missing from the trace review
-        "confirmed_handoff_deferred", "handoff_expired", "handoff_replayed", "preserved_confirmed_work",
+        "confirmed_handoff_deferred", "worse_reading_ignored", "handoff_expired", "handoff_replayed", "preserved_confirmed_work",
         "observed", "cache_hit", "computed", "ramHit", "persistentHit",
         "legacyHit", "normalizedHit", "speculativeHit", "miss", "timeout",
         "compatibilityRejected", "databaseUnavailable", "persisted",

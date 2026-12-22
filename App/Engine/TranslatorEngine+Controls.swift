@@ -94,6 +94,7 @@ extension TranslatorEngine {
         modelReadiness = TranslationReadiness()
         invalidatePending()
         languageRouter.reset(); languageContext.reset(); rotationBudget.reset()
+        readingEvidence.forget() // 3.0.0: the words of the other language say nothing here
         languageFailures = 0
         lockedLang = nil
         detectedLang = "–"
@@ -205,7 +206,8 @@ extension TranslatorEngine {
                            dropDuplicateLines: TranslationHotPathAB.ocrDuplicateFilter ? true : nil,
                            pixelManyLines: TranslationHotPathAB.pixelManyLines ? true : nil,
                            ownWindow: appInterfaceVisible ? sentOwnWindow : nil,
-                           screenLandscape: appInterfaceVisible ? v281.sentScreenLandscape : nil)) // 2.8.1
+                           screenLandscape: appInterfaceVisible ? v281.sentScreenLandscape : nil, // 2.8.1
+                           captionZone: (TranslationHotPathAB.captionZone && activeTranslationSystem == .legacy) ? true : nil)) // 3.0.0
     }
 
     /// Invalidate suspended work before changing language, capture state, or settings.

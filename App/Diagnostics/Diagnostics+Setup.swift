@@ -117,7 +117,7 @@ extension Diagnostics {
             "accepted", "completed", "rejected_duplicate", "rejected_recent_fragment",
             "rejected_empty", "rejected_revision", "rejected_unstable",
             "rejected_low_confidence", "rejected_stale", "filtered", "deferred_early_candidate",
-            "preserved_confirmed_work", "confirmed_handoff_deferred",
+            "preserved_confirmed_work", "confirmed_handoff_deferred", "worse_reading_ignored",
             "adaptive_speculation_backoff", "slow_tail", "handoff_expired", "handoff_replayed", "enqueue_failed",
             "changing_group_preferred", "dominant_group", "queue_replaced",
             "confirmed", "speculative", "ready", "enqueued", "cancelled",

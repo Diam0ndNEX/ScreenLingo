@@ -28,6 +28,9 @@ extension Diagnostics {
         if let reasons = p.extraReadReasons, reasons.count == V250Names.extraReadCounters.count {
             for (name, value) in zip(V250Names.extraReadCounters, reasons) { set(name, value) }
         }
+        set("zoneReads", p.zoneReads)
+        set("zoneWholeReads", p.zoneWholeReads)
+        set("zoneRejected", p.zoneRejected)
         if let ms = p.headStartPrePassMs { noteV250(metric: "headStartPrePassMs", ms: ms) }
     }
 

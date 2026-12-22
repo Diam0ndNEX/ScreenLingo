@@ -284,7 +284,9 @@ struct DiagnosticsBody: View {
                   (TranslationHotPathAB.stableTranslation, "steady translation (no redraw for the same meaning)"),
                   (TranslationHotPathAB.growthPunctuationRelease, "growing subtitles used at a sentence end"),
                   (TranslationHotPathAB.costAwareEarlyStart, "early translation adapted to call cost"),
-                  (TranslationHotPathAB.skipTargetLanguage, "text already in the target language skipped")].filter { $0.0 }.map { $0.1 }
+                  (TranslationHotPathAB.skipTargetLanguage, "text already in the target language skipped"),
+                  (TranslationHotPathAB.captionZone, "caption zone (Legacy)"),
+                  (TranslationHotPathAB.readingEvidence, "worse re-reads ignored")].filter { $0.0 }.map { $0.1 }
         return on.isEmpty ? "Test switches on: none." : "Test switches on: " + on.joined(separator: ", ") + "."
     }
 
