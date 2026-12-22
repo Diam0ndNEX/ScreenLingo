@@ -1,14 +1,16 @@
 # ScreenLingo structure guidelines
 
-Status: rewritten for 2.3.9 (build 116), re-read against the code for 2.4.0 (build 117) and again for 2.5.0 (build 118, two modes) 2.6.0 (build 125, re-read against the code: layout, rules and checklist still hold) and 2.7.0 (build 131: re-read against the code; layout and checklist still hold, rule 7 added for iPad) and 2.8.0 (build 134: re-read; section 7 now names main as the base). Reviewed for: 2.8 (see section 9). The big files were split in 2.3.3 to 2.3.9 (see `docs/structure-migration-plan.md` for the log). Swift was never compiled in chat; the GitHub Actions run is the first test of any change. This file says where code, tests and docs go, and how to split safely.
+Status: rewritten for 2.3.9 (build 116), re-read against the code for 2.4.0 (build 117) and again for 2.5.0 (build 118, two modes) 2.6.0 (build 125, re-read against the code: layout, rules and checklist still hold) and 2.7.0 (build 131: re-read against the code; layout and checklist still hold, rule 7 added for iPad) and 2.8.0 (build 134: re-read; section 7 now names main as the base). and 3.0.0 (build 138: re-read; Library logic in Shared/LibraryKit.swift, App/Shortcuts added, rule 8 added). Reviewed for: 3.0 (see section 9). The big files were split in 2.3.3 to 2.3.9 (see `docs/structure-migration-plan.md` for the log). Swift was never compiled in chat; the GitHub Actions run is the first test of any change. This file says where code, tests and docs go, and how to split safely.
 
-## 1. Current state (2.7.0)
+## 1. Current state (3.0.0)
 <!-- sizes:start -->
 | Main file | Lines (rounded to 50) | Part files |
 |---|---|---|
-| App/TranslatorEngine.swift | 1350 | 36 |
+| App/TranslatorEngine.swift | 1400 | 36 |
 | App/Diagnostics.swift | 750 | 10 |
 | BroadcastExtension/SampleHandler.swift | 700 | 8 |
+| App/UI/Library/LibraryScreen.swift | 500 | 2 |
+| App/UI/Translate/TranslateScreen.swift | 500 | 2 |
 | App/TranslationMemoryStore.swift | 450 | 10 |
 | App/DiagnosticArchive.swift | 400 | 12 |
 | App/SettingsViews.swift | 400 | 2 |
@@ -28,6 +30,7 @@ App/
   Memory/        translation memory store parts
   TestRuns/      test run view parts
   Settings/      settings view parts
+  Shortcuts/     App Intents (3.0.0)
   UI/            organized by screen (Kit, Model, Translate, Library, Languages, Fixtures)
 Shared/          FLAT (build.yml compiles Shared/*.swift by glob)
 BroadcastExtension/  SampleHandler + parts
@@ -42,6 +45,7 @@ Main files stay where they are (`App/TranslatorEngine.swift` ...); only parts li
 5. SwiftUI views go in `App/UI/<Screen>/`, `App/Settings/` or the screen folder. UI files keep a unique name; the UI lints match on names and on `/UI/`.
 6. Engine code that touches engine state goes in `extension TranslatorEngine` in its own file under `App/Engine/`.
 7. (2.7.0) Screens work on iPhone and iPad. Decide layout by `horizontalSizeClass` or measured width, never by device: regular width uses a split view (Library, Settings) or columns (Translate); the iPad is never orientation-locked (`OrientationLock`). Keyboard shortcuts go in `App/UI/Kit/KeyCommands.swift` (root) or next to the screen that owns them, and call the same method as the button. A view that shows engine values on a tab uses a slice or `@EngineFacts`, never `@EnvironmentObject` of the engine (every tab stays alive).
+8. (3.0.0) Library rules that need no UI (sessions, transcripts, words, review dates, the file store) live in `Shared/LibraryKit.swift` and are tested in `Tests/main.swift`. Attach `.translationTask`, `.task` and covers to a page (List, ScrollView), never to a Section: a Section hands its modifiers to every row.
 
 ## 4. How to split a file safely (learned in 2.3.3 to 2.3.9)
 1. Move whole units: top-level types, or whole members of a class, actor or struct. Never cut inside a function. One concern per commit; text unchanged.

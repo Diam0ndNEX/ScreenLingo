@@ -1,5 +1,5 @@
 // ScreenLingo – App – Library tab (2.1.0, spec §13.5.3; 2.7.0 list and detail side by side on iPad)
-// Two segments, Saved and Recent (people think of them separately). One "•••" menu for select, export, restore.
+// Four segments since 3.0.0: Recent, Saved, Sessions (LibraryScreen+Sessions.swift) and Words (LibraryScreen+Words.swift). One "•••" menu for select, export, restore.
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -12,8 +12,10 @@ extension HistoryItem: Equatable {
 }
 
 private enum LibrarySegment: String, CaseIterable, Identifiable {
-    case recent = "Recent", saved = "Saved"
+    case recent = "Recent", saved = "Saved", sessions = "Sessions", words = "Words"
     var id: String { rawValue }
+    /// Recent and Saved list single translations; the other two have their own pages.
+    var listsItems: Bool { self == .recent || self == .saved }
 }
 
 struct LibraryScreen: View {
@@ -27,6 +29,10 @@ struct LibraryScreen: View {
     @State private var editMode = EditMode.inactive
     @State private var confirmDelete = false
     @State private var importing = false
+    // 3.0.0
+    @StateObject private var index = LibraryIndex()
+    @ObservedObject private var deck = WordDeck.shared
+    @State private var openSession: UUID?
     @Environment(\.horizontalSizeClass) private var sizeClass
 
     init(engine: TranslatorEngine) {
@@ -42,7 +48,7 @@ struct LibraryScreen: View {
     }
     private var items: [HistoryItem] {
         history.filter { h in
-            (segment == .recent || h.starred)
+            (segment != .saved || h.starred)
                 && (query.isEmpty || h.original.localizedCaseInsensitiveContains(query)
                     || h.translated.localizedCaseInsensitiveContains(query)
                     || (h.note ?? "").localizedCaseInsensitiveContains(query))
@@ -61,15 +67,118 @@ struct LibraryScreen: View {
         Group {
             if sizeClass == .regular { splitLayout } else { stackLayout }
         }
-        .onAppear { takeFocus() }
+        .onAppear { takeFocus(); takeSession(); takeWords() }
+        .onChange(of: router.libraryWords) { _, _ in takeWords() }
         .onChange(of: router.libraryFocus) { _, _ in takeFocus() }
+        .onChange(of: router.librarySession) { _, _ in takeSession() }
+        .onChange(of: segment) { _, now in if !now.listsItems { query = ""; editMode = .inactive } }
+        // Sessions and words are worked out only while one of them is shown.
+        .task(id: IndexKey(segment: segment, revision: LibraryIndex.Revision(history))) {
+            guard !segment.listsItems || openSession != nil || !router.libraryPath.isEmpty else { return }
+            await index.refresh(history)
+        }
+    }
+
+    private struct IndexKey: Equatable {
+        let segment: LibrarySegment
+        let revision: LibraryIndex.Revision
+    }
+
+    private func takeWords() {
+        guard router.libraryWords else { return }
+        router.libraryWords = false
+        segment = .words
+    }
+
+    /// Translate asked for a session's transcript.
+    private func takeSession() {
+        guard let id = router.librarySession else { return }
+        router.librarySession = nil
+        query = ""
+        editMode = .inactive
+        segment = .sessions
+        openSession = id
+        if sizeClass != .regular {
+            var path = NavigationPath()
+            path.append(SessionLink(id: id))
+            router.libraryPath = path
+        }
+    }
+
+    /// Looked up in the history itself, so it works before the index is ready and keeps growing during capture.
+    @ViewBuilder private func sessionPage(_ id: UUID) -> some View {
+        if let found = LibrarySessions.group(history).first(where: { session in session.entries.contains { $0.id == id } }) {
+            let known = index.sessions.first { $0.id == found.id }
+            SessionDetail(engine: engine,
+                          summary: SessionSummary(id: found.id, start: found.start, end: found.end, count: found.entries.count,
+                                                  source: found.pair?.source, target: found.pair?.target,
+                                                  names: known?.names ?? [], preview: ""),
+                          items: found.entries)
+        } else {
+            ContentUnavailableView("This session is no longer in the Library", systemImage: "text.book.closed")
+        }
+    }
+
+    private var segmentPicker: some View {
+        Section {
+            Picker("Show", selection: $segment) { ForEach(LibrarySegment.allCases) { Text($0.rawValue).tag($0) } }
+                .pickerStyle(.segmented)
+                .listRowInsets(EdgeInsets(top: KitSpace.tight, leading: 0, bottom: KitSpace.tight, trailing: 0))
+                .listRowBackground(Color.clear)
+        }
+    }
+
+    /// Recent and Saved, Sessions, or Words: the page for the chosen segment.
+    @ViewBuilder private func content(linking: Bool) -> some View {
+        switch segment {
+        case .recent, .saved:
+            libraryList(linking: linking)
+        case .sessions:
+            sessionList(linking: linking)
+        case .words:
+            WordsPage(index: index, deck: deck) { segmentPicker }
+        }
+    }
+
+    private var sessionGroups: [(day: Date, sessions: [SessionSummary])] {
+        Dictionary(grouping: index.sessions, by: { Calendar.current.startOfDay(for: $0.start) })
+            .map { (day: $0.key, sessions: $0.value) }.sorted { $0.day > $1.day }
+    }
+
+    private func sessionList(linking: Bool) -> some View {
+        List(selection: $openSession) {
+            segmentPicker
+            if index.sessions.isEmpty {
+                Section {
+                    if index.ready { emptyState.listRowBackground(Color.clear) } else { ProgressRow(title: "Looking through your Library…") }
+                }
+            } else {
+                Section { ActivityCard(activity: index.activity) }
+            }
+            ForEach(sessionGroups, id: \.day) { group in
+                Section(Self.dayTitle(group.day)) {
+                    ForEach(group.sessions) { session in
+                        if linking {
+                            NavigationLink(value: SessionLink(id: session.id)) { SessionRow(session: session) }
+                        } else {
+                            SessionRow(session: session).tag(session.id)
+                        }
+                    }
+                }
+            }
+        }
+        .kitPage()
+        .listStyle(.insetGrouped)
+        .navigationTitle("Library")
+        .navigationBarTitleDisplayMode(.large)
     }
 
     /// iPhone and narrow iPad windows: one stack, rows push the detail.
     private var stackLayout: some View {
         NavigationStack(path: $router.libraryPath) {
-            libraryList(linking: true)
+            content(linking: true)
                 .modifier(ReadableColumn())
+                .navigationDestination(for: SessionLink.self) { sessionPage($0.id) }
                 .navigationDestination(for: UUID.self) { id in
                     if let item = history.first(where: { $0.id == id }) { LibraryDetail(engine: engine, item: item) }
                 }
@@ -79,7 +188,7 @@ struct LibraryScreen: View {
     /// 2.7.0, iPad: the list on the left, the selected translation on the right.
     private var splitLayout: some View {
         NavigationSplitView {
-            libraryList(linking: false)
+            content(linking: false)
                 .navigationSplitViewColumnWidth(min: 320, ideal: 380, max: 460)
         } detail: {
             NavigationStack { splitDetail }
@@ -88,7 +197,17 @@ struct LibraryScreen: View {
     }
 
     @ViewBuilder private var splitDetail: some View {
-        if !selecting, selection.count == 1, let id = selection.first, let item = history.first(where: { $0.id == id }) {
+        if segment == .sessions {
+            if let openSession {
+                sessionPage(openSession).id(openSession)
+            } else {
+                ContentUnavailableView("Choose a session", systemImage: "text.line.first.and.arrowtriangle.forward",
+                                       description: Text("Pick one on the left to read its transcript or export it."))
+            }
+        } else if segment == .words {
+            ContentUnavailableView("Words", systemImage: "character.book.closed",
+                                   description: Text("Add words from what you watched, then review them."))
+        } else if !selecting, selection.count == 1, let id = selection.first, let item = history.first(where: { $0.id == id }) {
             LibraryDetail(engine: engine, item: item).id(id)   // a new detail per item, so the note field never shows the previous one
         } else if selecting {
             ContentUnavailableView("\(selection.count) selected", systemImage: "checkmark.circle",
@@ -105,7 +224,7 @@ struct LibraryScreen: View {
         router.libraryFocus = nil
         guard sizeClass == .regular else { return }   // the stack already has it on its path
         query = ""
-        if let item = history.first(where: { $0.id == id }), !item.starred { segment = .recent }
+        if let item = history.first(where: { $0.id == id }), !item.starred || !segment.listsItems { segment = .recent }
         editMode = .inactive
         selection = [id]
     }
@@ -120,12 +239,7 @@ struct LibraryScreen: View {
 
     private func libraryList(linking: Bool) -> some View {
         List(selection: $selection) {
-                Section {
-                    Picker("Show", selection: $segment) { ForEach(LibrarySegment.allCases) { Text($0.rawValue).tag($0) } }
-                        .pickerStyle(.segmented)
-                        .listRowInsets(EdgeInsets(top: KitSpace.tight, leading: 0, bottom: KitSpace.tight, trailing: 0))
-                        .listRowBackground(Color.clear)
-                }
+                segmentPicker
                 // 2.2.2: the empty state is a row under the switch. As an overlay centred on the list it was drawn over
                 // the Recent/Saved switch once the text got large.
                 if items.isEmpty {

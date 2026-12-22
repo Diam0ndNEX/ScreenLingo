@@ -20,8 +20,11 @@ final class AppModel: ObservableObject {
     let theme = ThemeStore()
     let advanced = AdvancedMode()
     private var bag = Set<AnyCancellable>()
+    /// 3.0.0: the running app, for the Shortcuts actions (App/Shortcuts). Nil until the first window exists.
+    private(set) static weak var current: AppModel?
 
     init() {
+        Self.current = self
         // The engine's toast text goes through the one feedback queue.
         engine.$toastText.compactMap { $0 }.sink { [feedback] text in
             let lower = text.lowercased()
@@ -74,7 +77,8 @@ struct RootView: View {
                 if p == .active { engine.server.start(); engine.openSkippedWindow() }
                 if p == .background {
                     if engine.manualMode { engine.endWorkspace() } // typing mode pauses capture; do not leave it paused behind the person's back (U2)
-                    engine.flushHistorySave()                       // the Library is written after a second of quiet (E15)
+                    engine.flushLibraryToDisk()                     // the Library is written after a second of quiet (E15)
+                    WordDeck.shared.flush()                         // 3.0.0: review answers given just now
                     engine.diag.checkpointRun() // Test Run crash safety if iOS ends the app in the background
                     engine.saveMemory(force: true)
                     let backgroundTask = MemoryBackgroundTask()

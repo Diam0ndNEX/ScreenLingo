@@ -45,6 +45,8 @@ final class AppRouter: ObservableObject {
     /// 2.7.0: the Library item to show next (a Recent row on Translate). The iPad split view selects it; on iPhone
     /// the same id is pushed onto `libraryPath`.
     @Published var libraryFocus: UUID?
+    /// 3.0.0: the Library session to show next (id of its first line).
+    @Published var librarySession: UUID?
     /// The side the language sheet opens on (the word tapped in the pair title).
     @Published var languageSide: LanguageSide = .target
     private var pendingSheet: Task<Void, Never>?
@@ -78,13 +80,14 @@ final class AppRouter: ObservableObject {
     }
 
     /// screenlingo://translate | live | library | languages | diagnostics | settings | more | status | test | reader |
-    /// capture-area | text-photos | test-runs. `live` and `languages` are the build 90 links and keep working.
+    /// capture-area | text-photos | test-runs | words (3.0.0). `live` and `languages` are the build 90 links and keep working.
     @discardableResult
     func open(_ url: URL) -> Bool {
         guard url.scheme == "screenlingo" else { return false }
         let target = (url.host ?? url.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))).lowercased()
         if target == "live" || target == "text-photos" { go(.translate); return true }
         if target == "languages" { openLanguages(); return true }
+        if target == "words" { openWords(); return true }
         if let tab = AppTab(rawValue: target) { go(tab); return true }
         let sheets: [String: AppSheet] = ["more": .more, "status": .status, "test": .test, "reader": .reader,
                                           "capture-area": .captureArea,
@@ -96,6 +99,20 @@ final class AppRouter: ObservableObject {
     }
 
     func dismissSheet() { pendingSheet?.cancel(); sheet = nil }
+
+    /// 3.0.0: true when the Library should show Words next.
+    @Published var libraryWords = false
+    func openWords() {
+        go(.library)
+        libraryPath = NavigationPath()
+        libraryWords = true
+    }
+
+    /// 3.0.0: opens the transcript of one session in the Library tab.
+    func openSession(_ id: UUID) {
+        go(.library)
+        librarySession = id
+    }
 
     /// 2.7.0: opens one saved translation in the Library tab.
     func openLibraryItem(_ id: UUID) {

@@ -95,7 +95,7 @@ struct HistoryStorageSettings: View {
     @EngineFacts({ $0.memoryCount }) private var memoryCount
     @AppStorage("saveHistory") private var saveHistory = true
     @AppStorage("historyRetentionDays") private var retentionDays = 0
-    @AppStorage("historyCapacity") private var historyCapacity = 500
+    @AppStorage("historyCapacity") private var historyCapacity = 2500
     @State private var confirmClear = false
 
     var body: some View {
@@ -114,6 +114,9 @@ struct HistoryStorageSettings: View {
                     Text("250").tag(250)
                     Text("500").tag(500)
                     Text("1,000").tag(1000)
+                    Text("2,500").tag(2500)
+                    Text("5,000").tag(5000)
+                    Text("10,000").tag(10_000)
                 }
                 .disabled(!saveHistory)
             } header: { Text("Library history") } footer: {

@@ -61,8 +61,9 @@ extension TranslatorEngine {
         var rest: [OCRLine] = []
         for l in lines {
             if TextSim.norm(l.t).count >= 3 {
-                let inOutput = TextSim.containment(of: l.t, in: renderedGrams)
-                let inSource = TextSim.containment(of: l.t, in: sourceGrams)
+                let pairs = TextSim.grams(l.t)
+                let inOutput = TextSim.containment(of: pairs, in: renderedGrams)
+                let inSource = TextSim.containment(of: pairs, in: sourceGrams)
                 if inOutput >= 0.85 && inOutput > inSource + 0.1 { mine.append(l); continue }
             }
             rest.append(l)

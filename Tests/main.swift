@@ -1316,3 +1316,90 @@ do {
     check(ramBank.captions.count == 2, "2.6.3: the caption order stays consistent after a drop")
 }
 print("v2.6.3 RAM caption drop checks passed")
+
+// 3.0.0 LibraryKit begin
+do {
+    struct Line: LibraryEntry {
+        var id = UUID()
+        var original: String, translated: String
+        var date: Date
+        var starred = false
+        var sourceLanguage: String? = "pt", targetLanguage: String? = "en"
+    }
+    let t0 = Date(timeIntervalSince1970: 1_800_000_000)
+    func line(_ o: String, _ t: String, _ s: Double) -> Line { Line(original: o, translated: t, date: t0.addingTimeInterval(s)) }
+
+    // Sessions
+    let mixed = [line("c", "c", 5000), line("a", "a", 0), line("b", "b", 600)]
+    let sessions = LibrarySessions.group(mixed)
+    check(sessions.count == 2 && sessions[0].entries.count == 1 && sessions[1].entries.map(\.original) == ["a", "b"], "3.0.0: a long pause starts a session, newest first")
+    check(sessions[1].duration == 600 && sessions[1].pair?.source == "pt" && sessions[1].pair?.target == "en", "3.0.0: session facts")
+    check(LibrarySessions.group([Line]()).isEmpty, "3.0.0: no entries, no sessions")
+    let talk = (0..<4).map { line("x\($0)", "Drex: I saw Zeus yesterday. The bridge near Zeus is closed, OLD MAN", Double($0) * 20) }
+    let names = LibrarySessions.names(in: LibrarySessions.group(talk)[0])
+    check(names == ["Zeus", "Drex"], "3.0.0: names come from the text: \(names)")
+
+    // Transcript
+    let growing = [line("Ele foi", "He went", 0), line("Ele foi embora", "He went away", 1), line("Nunca mais volte aqui", "Never come back here", 4),
+                   line("Nunca mais volte aqul", "Never come back here", 5), line("Ele foi embora", "He went away", 60)]
+    let clean = Transcript.cleaned(growing)
+    check(clean.map(\.translated) == ["He went away", "Never come back here", "He went away"], "3.0.0: growing and repeated lines are written once")
+    let srt = Transcript.render(growing, as: .srt)
+    check(srt.hasPrefix("1\n00:00:00,000 --> 00:00:03,950\nHe went away\n\n2\n00:00:04,000 --> 00:00:11,000\n"), "3.0.0: SRT\n\(srt)")
+    check(Transcript.render(growing, as: .vtt).hasPrefix("WEBVTT\n\n00:00:00.000 --> 00:00:03.950\n"), "3.0.0: WebVTT")
+    check(Transcript.render(growing, as: .bilingual).hasPrefix("Ele foi embora\n→ He went away\n\n"), "3.0.0: bilingual")
+    check(Transcript.render([line("a\nb", "c\nd", 0)], as: .markdown, title: "T") == "# T\n\n**c d**  \na b\n\n", "3.0.0: markdown")
+    check(Transcript.render([Line](), as: .srt).isEmpty && Transcript.clock(3725.5, .srt) == "01:02:05,500", "3.0.0: empty and long times")
+
+    // Words
+    let split: (String) -> [String] = { $0.split(whereSeparator: { !$0.isLetter && !$0.isNumber }).map(String.init) }
+    var corpus: [Line] = []
+    for i in 0..<100 {
+        let rare = i % 25 == 0 ? "ponte" : "palavra\(i)"
+        corpus.append(line("O que Drexler disse sobre \(rare) numero \(String(UnicodeScalar(UInt8(97 + i % 26))))\(i)", "t\(i)", Double(i) * 30))
+    }
+    let ranked = LibraryWords.rank(corpus, language: "pt-BR", tokenize: split)
+    check(ranked.map(\.word) == ["ponte"], "3.0.0: grammar, names, numbers and single words are left out: \(ranked.map(\.word))")
+    check(ranked.first?.count == 4 && ranked.first?.example.contains("ponte") == true && ranked.first?.language == "pt", "3.0.0: word facts")
+    check(LibraryWords.rank(corpus, language: "ja", tokenize: split).isEmpty, "3.0.0: only the asked language")
+    let cats = (0..<3).map { Line(original: "猫 \($0)", translated: "cat", date: t0.addingTimeInterval(Double($0) * 60), sourceLanguage: "ja") }
+    check(LibraryWords.rank(cats, language: "ja", tokenize: split).first?.word == "猫", "3.0.0: one character can be a word")
+
+    // Review cards
+    var card = ReviewCard(word: ranked[0], meaning: "bridge", now: t0)
+    check(ReviewDeck.due([card], now: t0).count == 1, "3.0.0: a new card is due")
+    card.answer(.good, now: t0); check(card.intervalDays == 1 && ReviewDeck.due([card], now: t0).isEmpty, "3.0.0: first good: 1 day")
+    card.answer(.good, now: t0); check(card.intervalDays == 3, "3.0.0: second good: 3 days")
+    card.answer(.good, now: t0); check(abs(card.intervalDays - 6.9) < 0.001, "3.0.0: then it grows")
+    card.answer(.good, now: t0); card.answer(.good, now: t0); check(card.isKnown, "3.0.0: known after three weeks")
+    card.answer(.again, now: t0); check(!card.isKnown && card.due == t0.addingTimeInterval(300) && card.correctInARow == 0, "3.0.0: forgotten: again in 5 minutes")
+    for _ in 0..<40 { card.answer(.easy, now: t0) }
+    check(card.intervalDays == 365 && card.ease == 3, "3.0.0: bounded")
+
+    // Activity
+    var utc = Calendar(identifier: .gregorian); utc.timeZone = TimeZone(identifier: "UTC")!
+    let daily = [0.0, -1, -2, -4].map { line("a", "a", $0 * 86400) }
+    let activity = LibraryActivity.summarize(daily, now: t0, calendar: utc)
+    check(activity.streak == 3 && activity.days.count == 14 && activity.days.last?.count == 1 && activity.total == 4, "3.0.0: activity")
+    check(LibraryActivity.summarize(daily, now: t0.addingTimeInterval(86400), calendar: utc).streak == 3, "3.0.0: today may still be empty")
+    check(LibraryActivity.summarize([Line](), now: t0, calendar: utc).streak == 0, "3.0.0: nothing yet")
+
+    // File store
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    let file = folder.appendingPathComponent("library.json")
+    let first = JSONFileStore<[ReviewCard]>(url: file)
+    check(first.load() == nil, "3.0.0: no file yet")
+    for _ in 0..<50 { first.save([]) }
+    first.save([card]); first.flush()
+    check(first.load() == [card] && first.writeFailures == 0, "3.0.0: the newest value is on disk after a flush")
+    let second = JSONFileStore<[ReviewCard]>(url: file)
+    second.save([card, card]); second.flush()
+    check(second.load()?.count == 2, "3.0.0: a second session writes")
+    try! Data("broken".utf8).write(to: file)
+    check(second.load() == [card], "3.0.0: a damaged file falls back to the copy")
+    second.save([]); second.erase()
+    check(second.load() == nil, "3.0.0: erased, also what was waiting")
+    try? FileManager.default.removeItem(at: folder)
+}
+print("v3.0.0 LibraryKit checks passed")
+// 3.0.0 LibraryKit end

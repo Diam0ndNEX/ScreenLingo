@@ -80,6 +80,7 @@ struct HistoryItem: Identifiable, Codable {
     var note: String? = nil
 }
 extension HistoryItem: HistoryTrimmable {}
+extension HistoryItem: LibraryEntry {} // 3.0.0: sessions, transcripts and words (Shared/LibraryKit.swift)
 
 @MainActor
 final class TranslatorEngine: ObservableObject {
@@ -108,7 +109,7 @@ final class TranslatorEngine: ObservableObject {
         "adaptiveSpeculation": true, "protectConfirmedPresentation": true, "predictiveWarmup": true,
         "displayPolicy": "immediate", "pipWeight": "bold", "pipAlignment": "left", "pipLineSpacing": 0.0,
         "pipPadding": 24.0, "originalFraction": 0.27, "pipScale": 1.0, "speakerAccent": "blue", "heartbeatInterval": 1.0,
-        "readerFont": "rounded", "readerSpacing": 8.0, "readerWidth": "full", "historyCapacity": 500,
+        "readerFont": "rounded", "readerSpacing": 8.0, "readerWidth": "full", "historyCapacity": 2500,
         "diagSamples": 600, "appearance": "system", "cjkSingleCharacters": true, "hotPathReuseLowLatencyPlan": true, "hotPathReuseLegacyUnits": true, "homeMetrics": true, "homeQuickExpanded": false,
         "homeDetailsExpanded": false, "hapticStrength": "light", "autoCopyFormat": "translation", "interruptSpeech": true,
         "photoOCREdge": 2400, "photoAutoTranslate": false,
@@ -203,6 +204,9 @@ final class TranslatorEngine: ObservableObject {
     @Published var history: [HistoryItem] = [] { didSet { historyWriter.schedule() } }
     /// 2.2.1 (E15): the whole Library used to be encoded and written on every caption, on the main thread.
     /// Changes are now written once after a second without changes; `flushHistorySave()` writes at once.
+    /// 3.0.0: the Library lives in its own file (Application Support/library.json), encoded and written off the main
+    /// thread. Before, every change encoded all of it on the main thread into UserDefaults.
+    let libraryFile = JSONFileStore<[HistoryItem]>.inApplicationSupport("library.json")
     lazy var historyWriter: DebouncedAction = DebouncedAction(delay: .seconds(1)) { [weak self] in self?.saveHistory() }
     // Translation session plumbing
     @Published var legacyConfig: TranslationSession.Configuration?
@@ -876,7 +880,7 @@ final class TranslatorEngine: ObservableObject {
     // Self-reading protection: what the PiP window currently shows, and where it is on screen
     let placeholderGrams = TextSim.grams("Waiting for screen text… Listening…")
     var renderedGrams = TextSim.grams("Waiting for screen text… Listening…")
-    var sourceGrams: Set<String> = []
+    var sourceGrams: Set<TextSim.Pair> = []
     var pipRegion: CGRect?
     var pipRegionStamp = Date.distantPast
 
@@ -1014,6 +1018,7 @@ final class TranslatorEngine: ObservableObject {
         undoHistory = nil
         history = []
         historyWriter.cancel()      // the empty list must not be written again after the keys are removed
+        libraryFile.erase()
         ud.removeObject(forKey: "historyData")
         ud.removeObject(forKey: "screenlingo.history.v1")
     }

@@ -68,13 +68,35 @@ enum TextIntel {
     }
 
     // MARK: OCR clean-up
+    // 3.0.0: compiled once and skipped when the text cannot match (they used to be compiled and run for every line).
+    private static let spaces = try! NSRegularExpression(pattern: #"\s+"#)
+    private static let zeroInWord = try! NSRegularExpression(pattern: #"(?<=\p{L})0(?=\p{L})"#)
+    private static let oneInWord = try! NSRegularExpression(pattern: #"(?<=\p{L})1(?=\p{L})"#)
+    private static let zeroStutter = try! NSRegularExpression(pattern: #"(?<![\p{L}\p{N}])0(?=-\p{Ll})"#)
+    private static let frame = CharacterSet(charactersIn: " _~`|•·")
+
+    private static func replace(_ regex: NSRegularExpression, in s: String, with template: String) -> String {
+        regex.stringByReplacingMatches(in: s, range: NSRange(location: 0, length: (s as NSString).length), withTemplate: template)
+    }
+
     static func cleanOCR(_ s: String) -> String {
-        var t = s
-        t = t.replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
-        t = t.replacingOccurrences(of: #"(?<=\p{L})0(?=\p{L})"#, with: "o", options: .regularExpression)
-        t = t.replacingOccurrences(of: #"(?<=\p{L})1(?=\p{L})"#, with: "l", options: .regularExpression)
-        t = t.replacingOccurrences(of: #"(?<![\p{L}\p{N}])0(?=-\p{Ll})"#, with: "O", options: .regularExpression)
-        return t.trimmingCharacters(in: CharacterSet(charactersIn: " _~`|•·"))
+        var hasZero = false, hasOne = false, oddSpace = false, afterSpace = false
+        for u in s.unicodeScalars {
+            switch u.value {
+            case 0x20: if afterSpace { oddSpace = true }; afterSpace = true
+            case 0x30: hasZero = true; afterSpace = false
+            case 0x31: hasOne = true; afterSpace = false
+            case 0x21...0x7E: afterSpace = false
+            default:
+                if u.properties.isWhitespace || u.value < 0x20 || (0x7F...0x9F).contains(u.value) { oddSpace = true }
+                afterSpace = false
+            }
+        }
+        var t = oddSpace ? replace(spaces, in: s, with: " ") : s
+        if hasZero { t = replace(zeroInWord, in: t, with: "o") }
+        if hasOne { t = replace(oneInWord, in: t, with: "l") }
+        if hasZero { t = replace(zeroStutter, in: t, with: "O") }
+        return t.trimmingCharacters(in: frame)
     }
 
     /// Numbers-only or symbol-only text ("12 85 72.7") is almost never worth translating.

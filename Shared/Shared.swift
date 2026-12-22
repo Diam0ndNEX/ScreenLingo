@@ -2,11 +2,12 @@
 import Foundation
 
 enum AppVersion {
-    static let version = "2.8.3"
-    static let build = 137
+    static let version = "3.0.0"
+    static let build = 138
     static var full: String { "v\(version) (build \(build))" }
     // Newest first. Add a line here each time you bump the version.
     static let changelog: [(String, String)] = [
+        ("3.0.0", "Build 138: The biggest update so far. SPEED: Legacy used to read the whole screen for every subtitle. It now learns the band where subtitles change and reads only that, and still checks the whole area about every 0.75 s (switch Read only the subtitle band, default on). QUALITY: a re-read that only turns a well-known word into a misread one is ignored, and the correction of a misread subtitle is always shown (switch Ignore worse re-reads, default on). TRANSLATE is redesigned: one main card with the languages and Start, or the live caption and its actions; the lines of this session below it; your last session one tap away; preparation details in one line that opens when something needs you. LIBRARY has two new pages. Sessions: everything you watched grouped by sitting, named after the names that appear in it, with an activity chart, a searchable transcript and export as SRT or WebVTT subtitles, text or Markdown. Words: words that come back in what you watched, with their meaning and the line they came from; keep the ones you want and review them with cards. The Library now holds up to 10,000 lines (2,500 by default, 500 before) in its own file, written in the background. SHORTCUTS: pause, hold, swap languages, floating window, last translation, scenes, translate text and open a page, also for Siri and the Action button. Nothing was run on a device before this build; the speed effect is UNVERIFIED until a report shows it."),
         ("2.8.3", "Build 137: Fixes from the 2.8.2 test report. Translation stopped for the last 4 minutes of an iPad run because one screen read hung for 256 s: Vision now has a 4 s limit, a hung call is cancelled, and if it does not return the capture continues without it. Text already in the language you translate into (for example English YouTube titles, buttons and comments while translating Portuguese) is no longer translated or shown (new switch, default on). Legacy no longer draws the same caption again. Reports now warn about stuck screen reads, and the caption log shows whether a translation came from memory, an early translation or a fresh call, and which blocks were skipped. Nothing was compiled for iOS or run on a device before the GitHub Actions build; unverified."),
         ("2.8.2", "Build 136: Diagnostics can now show input and output. Every translated caption is logged on this device with what OCR read, what the translator returned, what the app did with it (shown, kept because the translation was the same, kept as another reading, dropped as a fragment) and its timing, OCR confidence and quality flags. A test report gets section 10, the caption log, with outcome counts, the slowest captions and the full list. The setting is now called Include caption text in reports (default on, never in a private session, kept at most 14 days). The report also shows which ScreenLingo window was cut out, how many lines were dropped inside it and how many frames were paused for their shape. Nothing was compiled for iOS or run on a device before the GitHub Actions build."),
         ("2.8.1", "Build 135: Three additions to keep translating beside ScreenLingo (switch Capture beside ScreenLingo, default on). The quick first read now also ignores text inside ScreenLingo's own window. A frame whose shape is not the screen's (portrait against landscape) is paused, because ScreenLingo's window could be anywhere in it. The no-redraw rule of 2.8.0 is stricter: a translation where a translated word changed (for example he and she) is always shown; only words copied from the subtitle, like a misread name, may differ. Status lines say when capture is paused because ScreenLingo fills the screen (after 3 s) and when screen frames arrive but none are read for 8 s, with a new report column. Nothing was compiled for iOS or run on a device before the GitHub Actions build; unverified."),
@@ -285,11 +286,23 @@ enum TranslationModelMemoryPolicy {
 enum TextSim {
     static func norm(_ s: String) -> String { String(s.lowercased().filter { $0.isLetter || $0.isNumber }) }
 
-    static func grams(_ s: String) -> Set<String> {
-        let c = Array(norm(s))
-        if c.isEmpty { return [] }
-        if c.count == 1 { return [String(c)] }
-        return Set((0..<(c.count - 1)).map { String(c[$0...($0 + 1)]) })
+    /// 3.0.0: pairs of neighbouring characters without building a string for each pair. Same pairs, same results as
+    /// the string sets used before (Tests/HotPathAB of 3.0.0 compared both on random text), less work per OCR line.
+    struct Pair: Hashable {
+        let a: Character
+        let b: Character?
+    }
+
+    static func grams(_ s: String) -> Set<Pair> {
+        var out = Set<Pair>()
+        var previous: Character?
+        for c in s.lowercased() where c.isLetter || c.isNumber {
+            if let previous { out.insert(Pair(a: previous, b: c)) }
+            else { out.reserveCapacity(s.utf8.count) }
+            previous = c
+        }
+        if out.isEmpty, let previous { out.insert(Pair(a: previous, b: nil)) }
+        return out
     }
 
     /// Jaccard similarity of character bigrams (tolerates small OCR differences).
@@ -297,14 +310,26 @@ enum TextSim {
         if a == b { return true }
         if a.isEmpty || b.isEmpty { return false }
         let x = grams(a), y = grams(b)
-        let uni = x.union(y).count
-        return uni > 0 && Double(x.intersection(y).count) / Double(uni) >= threshold
+        // The overlap can never exceed the smaller set: very different lengths need no comparison.
+        let smaller = min(x.count, y.count), larger = max(x.count, y.count)
+        if larger > 0, Double(smaller) / Double(larger) < threshold { return false }
+        let common = shared(x, y)
+        let uni = x.count + y.count - common
+        return uni > 0 && Double(common) / Double(uni) >= threshold
+    }
+
+    private static func shared(_ x: Set<Pair>, _ y: Set<Pair>) -> Int {
+        let (few, many) = x.count <= y.count ? (x, y) : (y, x)
+        return few.reduce(0) { $0 + (many.contains($1) ? 1 : 0) }
     }
 
     /// Fraction of `a`'s bigrams that appear in `set`.
-    static func containment(of a: String, in set: Set<String>) -> Double {
-        let g = grams(a)
-        if g.isEmpty { return 0 }
-        return Double(g.intersection(set).count) / Double(g.count)
+    static func containment(of a: String, in set: Set<Pair>) -> Double {
+        containment(of: grams(a), in: set)
+    }
+
+    static func containment(of g: Set<Pair>, in set: Set<Pair>) -> Double {
+        if g.isEmpty || set.isEmpty { return 0 }
+        return Double(shared(g, set)) / Double(g.count)
     }
 }

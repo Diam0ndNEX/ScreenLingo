@@ -1,4 +1,4 @@
-// ScreenLingo – App – Translate tab (2.1.0, spec §13.5.1)
+// ScreenLingo – App – Translate tab (3.0.0: stage card, setup tiles, live transcript; parts in TranslateScreen+*.swift)
 // Idle, starting, live, paused and attention are states of this one screen. It observes one snapshot,
 // so it redraws only when what it shows changes.
 import SwiftUI
@@ -65,29 +65,25 @@ struct TranslateScreen: View {
                     if wide {
                         HStack(alignment: .top, spacing: KitSpace.group + KitSpace.tight) {
                             VStack(alignment: .leading, spacing: KitSpace.group) {
-                                pairTitle
-                                heroBlock
-                                if snap.phase.isSession { controlTiles }
+                                stage
+                                if snap.phase.isSession { controlTiles; lines }
                             }
                             .frame(maxWidth: .infinity, alignment: .topLeading)
                             VStack(alignment: .leading, spacing: KitSpace.group) {
                                 readinessBlock
                                 controls
                                 ScenesStrip(store: engine.presets)
-                                testRow
-                                RecentList(lines: snap.recent, open: { router.openLibraryItem($0) }) { router.go(.library) }
+                                if !snap.phase.isSession { lastSession; lines }
                             }
                             .frame(width: sideWidth, alignment: .topLeading)
                         }
                     } else {
-                        pairTitle
-                        heroBlock
+                        stage
+                        if snap.phase.isSession { controlTiles; lines }
                         readinessBlock
                         controls
-                        if snap.phase.isSession { controlTiles }
                         ScenesStrip(store: engine.presets)
-                        testRow
-                        RecentList(lines: snap.recent, open: { router.openLibraryItem($0) }) { router.go(.library) }
+                        if !snap.phase.isSession { lastSession; lines }
                     }
                 }
                 .padding(.horizontal, KitSpace.margin)
@@ -136,22 +132,44 @@ struct TranslateScreen: View {
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { measured($0) }
     }
 
-    /// The typed result, the live session or the Start button: the one big object of the screen.
-    @ViewBuilder private var heroBlock: some View {
+    /// 3.0.0: the one big object of the screen. Idle: the language pair and Start. During a session: the caption and
+    /// its actions, with the pair above it. While typing: the typed result.
+    @ViewBuilder private var stage: some View {
         if composing {
             // 2.2.1 (U2): capture is paused while typing; say so instead of showing nothing about the session.
+            pairTitle
             if snap.phase == .typing { PhaseHeader(phase: snap.phase, mode: snap.modeName) }
             ComposeResult(engine: engine, translated: snap.translated, original: snap.original) { endCompose() }
         } else if snap.phase.isSession {
-            sessionHero
+            VStack(alignment: .leading, spacing: KitSpace.gap) { sessionHero }
+                .modifier(StageSurface(active: snap.phase == .live))
         } else {
-            idleHero
+            VStack(alignment: .leading, spacing: KitSpace.tight) {
+                pairTitle
+                idleHero
+            }
+            .modifier(StageSurface())
+        }
+    }
+
+    /// This session's lines while capture runs, otherwise the newest ones.
+    private var lines: some View {
+        let live = snap.phase.isSession
+        return LineList(title: live ? "This session" : "Recent", lines: Array(snap.recent.prefix(live ? (wide ? 30 : 12) : 5)),
+                        actionTitle: live ? "Transcript" : "See all",
+                        action: { if live, let session = snap.lastSession { router.openSession(session.id) } else { router.go(.library) } },
+                        open: { router.openLibraryItem($0) })
+    }
+
+    @ViewBuilder private var lastSession: some View {
+        if let facts = snap.lastSession, facts.count >= 3 {
+            LastSessionCard(facts: facts) { router.openSession(facts.id) }
         }
     }
 
     /// Preparation status, then (at accessibility text sizes) the compose bar in the page.
     @ViewBuilder private var readinessBlock: some View {
-        if !composing { ReadinessCard(prep: snap.prep, phase: snap.phase) }
+        if !composing { PrepLine(prep: snap.prep, phase: snap.phase) }
         // 2.2.2: at accessibility text sizes the compose bar sits in the page instead of over it. Pinned at the
         // bottom it, plus the tab bar, covered Start capture and the live caption on small phones.
         if typeSize.isAccessibilitySize {
@@ -204,7 +222,9 @@ struct TranslateScreen: View {
                 Label(snap.pipActive ? "Close floating window" : "Open floating window", systemImage: snap.pipActive ? "pip.exit" : "pip.enter")
             }
             Button { focus = true } label: { Label("Focus mode", systemImage: "text.book.closed") }
-            Button { router.present(.test) } label: { Label("Test both modes", systemImage: "checklist") }
+            Button { router.present(.test) } label: {
+                Label(test.value.recording ? "Test both modes (recording)" : "Test both modes · \(test.value.savedModes) of 2 saved", systemImage: "checklist")
+            }
         } label: {
             Label("More", systemImage: "ellipsis.circle")
                 .labelStyle(.iconOnly)
@@ -261,19 +281,23 @@ struct TranslateScreen: View {
     /// Translation system as two tappable mode chips with a one-line note, then three capsule menus.
     private var controls: some View {
         VStack(alignment: .leading, spacing: KitSpace.row) {
-            HStack(spacing: KitSpace.tight) {
-                modeChip("Legacy", "clock.arrow.circlepath", .legacy)
+            Text("Setup").font(.headline)
+            HStack(spacing: KitSpace.unit) {
+                modeChip("Legacy", "text.quote", .legacy)
                 modeChip("Low Latency", "bolt.fill", .lowLatency)
             }
+            .padding(KitSpace.unit)
+            .background(Color(.secondarySystemGroupedBackground), in: Capsule())
             Text(modeNote(TranslationSystem(rawValue: translationSystem) ?? .legacy))
                 .font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             if snap.phase.isSession, (TranslationSystem(rawValue: translationSystem) ?? .legacy).shortName != snap.modeName {
                 Label("This session keeps using \(snap.modeName). The new mode starts with the next session.", systemImage: "info.circle")
                     .font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: KitSpace.tight) { contentMenu; speedMenu; areaMenu; Spacer(minLength: 0) }
+            if typeSize >= .xxLarge {
                 VStack(alignment: .leading, spacing: KitSpace.tight) { contentMenu; speedMenu; areaMenu }
+            } else {
+                HStack(spacing: KitSpace.tight) { contentMenu; speedMenu; areaMenu }
             }
         }
     }
@@ -283,19 +307,19 @@ struct TranslateScreen: View {
         return Button {
             withAnimation(KitMotion.state(reduceMotion)) { translationSystem = system.rawValue }
         } label: {
-            VStack(spacing: 6) {
-                Image(systemName: symbol).font(.title3.weight(.semibold))
-                Text(title).font(.footnote.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
+            HStack(spacing: 6) {
+                Image(systemName: symbol).accessibilityHidden(true)
+                Text(title).lineLimit(1).minimumScaleFactor(0.75)
             }
+            .font(.subheadline.weight(.semibold))
             .foregroundStyle(on ? Color.white : Color.primary)
-            .frame(maxWidth: .infinity, minHeight: 68)
-            .background(on ? Color.accentColor : Color(.secondarySystemGroupedBackground),
-                        in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .background(on ? Color.accentColor : Color.clear, in: Capsule())
+            .contentShape(Capsule())
         }
         .buttonStyle(PressableStyle())
-        .sensoryFeedback(.selection, trigger: on)
-        .accessibilityLabel(title)
         .accessibilityAddTraits(on ? .isSelected : [])
+        .sensoryFeedback(.selection, trigger: on)
     }
 
     /// 2.2.1 (E4): the style also writes the three recognition switches it recommends.
@@ -334,36 +358,8 @@ struct TranslateScreen: View {
     }
 
     private func menuLabel(_ title: String, _ value: String) -> some View {
-        let symbol = title == "Content" ? "film" : (title == "Speed" ? "gauge.with.dots.needle.50percent" : "viewfinder")
-        return HStack(spacing: 6) {
-            Image(systemName: symbol).font(.footnote).foregroundStyle(Color.accentColor)
-            Text(value).lineLimit(1)
-            Image(systemName: "chevron.down").font(.caption).foregroundStyle(.secondary)
-        }
-        .font(.subheadline.weight(.medium))
-        .foregroundStyle(Color.primary)
-        .padding(.horizontal, KitSpace.row)
-        .frame(minHeight: 40)
-        .background(Color(.secondarySystemGroupedBackground), in: Capsule())
-    }
-
-    /// The saved two-mode test, one tap from Translate.
-    private var testRow: some View {
-        Button { router.present(.test) } label: {
-            HStack(spacing: KitSpace.row) {
-                Image(systemName: "checklist").foregroundStyle(Color.accentColor).frame(width: 28).accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("\(test.value.name) · \(test.value.savedModes) of 2 modes saved").font(.subheadline.weight(.semibold))
-                    Text(test.value.recording ? "Recording this run" : "Run the same content through both modes")
-                        .font(.footnote).foregroundStyle(.secondary)
-                }
-                Spacer(minLength: KitSpace.tight)
-                Image(systemName: "chevron.right").font(.footnote).foregroundStyle(.tertiary)
-            }
-            .kitSurface()
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(PressableStyle())
+        SetupTile(title: title, value: value,
+                  symbol: title == "Content" ? "film" : (title == "Speed" ? "gauge.with.dots.needle.50percent" : "viewfinder"))
     }
 
     // MARK: Live, starting, paused, attention
@@ -385,10 +381,32 @@ struct TranslateScreen: View {
             Text("Choose ScreenLingo Capture in the system sheet, then Start Broadcast. Then switch to your video or app.")
                 .font(.subheadline).foregroundStyle(.secondary)
         }
+        pairLine
         LiveCaption(translated: snap.translated, original: snap.original, showOriginal: showOriginal,
                     stage: snap.stage, held: snap.held)
-            .kitSurface(padding: KitSpace.margin)
         if snap.hasOutput { actionRow }
+    }
+
+    /// The pair in one small line during a session; a tap changes it.
+    private var pairLine: some View {
+        Button { router.languageSide = .source; router.present(.languages) } label: {
+            HStack(spacing: 6) {
+                Text(snap.sourceName)
+                Image(systemName: "arrow.right").font(.caption.weight(.semibold)).accessibilityHidden(true)
+                Text(snap.targetName)
+                if snap.packLine.tone != .neutral {
+                    Image(systemName: snap.packLine.symbol).foregroundStyle(snap.packLine.tone.color).accessibilityLabel(snap.packLine.text)
+                }
+            }
+            .font(.subheadline.weight(.medium))
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityHint("Changes the languages")
     }
 
     @ViewBuilder private func attentionAction(_ reason: AttentionReason) -> some View {
@@ -409,43 +427,31 @@ struct TranslateScreen: View {
     }
 
     /// Four actions on one row; at large text sizes they fall back to two rows of two.
-    private var actionRow: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: KitSpace.tight) { holdButton; copyButton; listenButton; focusButton }
-            VStack(spacing: KitSpace.tight) {
-                HStack(spacing: KitSpace.tight) { holdButton; copyButton }
-                HStack(spacing: KitSpace.tight) { listenButton; focusButton }
+    @ViewBuilder private var actionRow: some View {
+        if typeSize.isAccessibilitySize {
+            VStack(spacing: KitSpace.row) {
+                HStack { holdButton; copyButton }
+                HStack { listenButton; focusButton }
             }
+        } else {
+            HStack { holdButton; copyButton; listenButton; focusButton }
         }
-        .buttonStyle(.bordered)
-        .sensoryFeedback(.selection, trigger: snap.held)
     }
     private var holdButton: some View {
-        action(snap.held ? "Release" : "Hold", snap.held ? "pin.slash" : "pin", enabled: snap.hasOutput) { engine.toggleFrozenOutput() }
+        StageAction(title: snap.held ? "Release" : "Hold", symbol: snap.held ? "pin.slash" : "pin", on: snap.held,
+                    enabled: snap.hasOutput) { engine.toggleFrozenOutput() }
     }
     private var copyButton: some View {
-        action("Copy", "doc.on.doc", enabled: snap.hasOutput) {
+        StageAction(title: "Copy", symbol: "doc.on.doc", enabled: snap.hasOutput) {
             UIPasteboard.general.string = snap.translated
             feedback.show("Translation copied", severity: .success)
         }
     }
     private var listenButton: some View {
-        action("Listen", "speaker.wave.2", enabled: snap.hasOutput) { engine.speak(snap.translated) }
+        StageAction(title: "Listen", symbol: "speaker.wave.2", enabled: snap.hasOutput) { engine.speak(snap.translated) }
     }
     private var focusButton: some View {
-        action("Focus", "arrow.up.left.and.arrow.down.right", enabled: true) { focus = true }
-    }
-
-    private func action(_ title: String, _ symbol: String, enabled: Bool, run: @escaping () -> Void) -> some View {
-        Button(action: run) {
-            Label(title, systemImage: symbol)
-                .labelStyle(.titleAndIcon)
-                .font(.subheadline.weight(.medium))
-                .lineLimit(1)
-                .fixedSize(horizontal: true, vertical: false)
-                .frame(maxWidth: .infinity, minHeight: 44)
-        }
-        .disabled(!enabled)
+        StageAction(title: "Focus", symbol: "arrow.up.left.and.arrow.down.right") { focus = true }
     }
 
     /// Pause, floating window (PiP) and session: always on screen, as on the old Live tab.
@@ -491,52 +497,5 @@ struct TranslateScreen: View {
     private func endCompose() {
         composing = false
         engine.endWorkspace()
-    }
-}
-
-// MARK: - Recent
-/// 2.7.0: a row opens that translation in the Library (it used to do nothing), and the time no longer ticks
-/// every second.
-private struct RecentList: View {
-    let lines: [RecentLine]
-    var open: (UUID) -> Void
-    var openLibrary: () -> Void
-
-    var body: some View {
-        if !lines.isEmpty {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack {
-                    Text("Recent").font(.headline)
-                    Spacer()
-                    Button("See all", action: openLibrary).font(.subheadline).frame(minHeight: 44)
-                }
-                ForEach(lines) { line in
-                    Divider()
-                    Button { open(line.id) } label: {
-                        HStack(alignment: .firstTextBaseline) {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(line.translated).font(.body).foregroundStyle(.primary).lineLimit(2)
-                                Text(line.original).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            Text(line.date.formatted(.relative(presentation: .named, unitsStyle: .abbreviated)))
-                                .font(.footnote).foregroundStyle(.secondary)
-                                .monospacedDigit()
-                        }
-                        .padding(.vertical, KitSpace.tight)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(PressableStyle())
-                    .contextMenu {
-                        Button { UIPasteboard.general.string = line.translated } label: { Label("Copy translation", systemImage: "doc.on.doc") }
-                        Button { UIPasteboard.general.string = line.original } label: { Label("Copy original", systemImage: "doc.on.doc") }
-                        Button { open(line.id) } label: { Label("Open in Library", systemImage: "books.vertical") }
-                    }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityHint("Opens it in the Library")
-                }
-            }
-            .kitSurface()
-        }
     }
 }

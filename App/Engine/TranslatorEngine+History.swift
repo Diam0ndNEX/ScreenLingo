@@ -42,10 +42,30 @@ extension TranslatorEngine {
         tap()
     }
 
-    var historyCapacity: Int { max(100, min(1000, int("historyCapacity", 500))) }
+    var historyCapacity: Int { max(100, min(10_000, int("historyCapacity", 2500))) }
 
-    /// The stored Library as it is on disk (current key first, then the oldest key), or nil when there is none.
+    /// The stored Library, or nil when there is none. 3.0.0: from its own file; a Library saved by an older version
+    /// moves there once.
     private func storedHistory() -> [HistoryItem]? {
+        if let stored = libraryFile.load() { return stored }
+        guard let old = storedHistoryBefore300() else { return nil }
+        libraryFile.save(old)
+        libraryFile.flush()
+        if libraryFile.writeFailures == 0 {
+            ud.removeObject(forKey: "historyData")
+            ud.removeObject(forKey: "screenlingo.history.v1")
+        }
+        return old
+    }
+
+    /// Called when the app leaves the screen: returns when the Library is on disk.
+    func flushLibraryToDisk() {
+        flushHistorySave()
+        libraryFile.flush()
+    }
+
+    /// The 2.8.3 storage (current key first, then the oldest key).
+    private func storedHistoryBefore300() -> [HistoryItem]? {
         struct Stored: Decodable {
             let id: UUID?
             let original: String

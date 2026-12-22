@@ -200,17 +200,21 @@ struct SettingsView: View {
         let content = TranslateMode(rawValue: defaults.string(forKey: "mode") ?? "")?.title ?? TranslateMode.movie.title
         let speed = SpeedPreset(rawValue: defaults.string(forKey: "speed") ?? "")?.title ?? SpeedPreset.balanced.title
         let source = summary.source == "auto" ? "Auto" : summary.source.uppercased()
-        return HStack(spacing: KitSpace.row) {
-            IconTile(symbol: "character.bubble.fill", tint: .accentColor).scaleEffect(1.35).padding(KitSpace.unit)
-            VStack(alignment: .leading, spacing: 2) {
-                Text("\(source) → \(summary.target.uppercased())").font(.title3.weight(.semibold))
-                Text("\(summary.system) · \(content) · \(speed)")
+        return VStack(alignment: .leading, spacing: KitSpace.gap) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("\(source) → \(summary.target.uppercased())").font(.largeTitle.bold())
+                Text("\(summary.system) · \(content) · \(speed) · \(areaTitle)")
                     .font(.subheadline).foregroundStyle(.secondary)
             }
-            Spacer(minLength: 0)
+            .accessibilityElement(children: .combine)
+            // 3.0.0: the three things people change most, one tap from the top.
+            HStack {
+                StageAction(title: "Languages", symbol: "globe") { router.openLanguages(.source) }
+                StageAction(title: "Reading area", symbol: "viewfinder") { router.present(.captureArea) }
+                StageAction(title: "Window", symbol: "pip") { router.go(.translate); router.present(.more) }
+            }
         }
-        .kitSurface()
-        .accessibilityElement(children: .combine)
+        .modifier(StageSurface())
     }
 
     /// Search finds the setting itself, then opens the page that holds it (§13.5.5).

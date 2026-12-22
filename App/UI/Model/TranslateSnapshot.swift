@@ -35,6 +35,8 @@ struct TranslateSnapshot: Equatable {
     var packGate = LowLatencyPackGate.Decision.start
     var gateSource = ""
     var gateSourceName = ""
+    /// 3.0.0: the newest sitting in the Library (the current one while capture runs).
+    var lastSession: LastSessionFacts? = nil
 
     var hasOutput: Bool { !translated.isEmpty }
     var canSwap: Bool { sourceCode != "auto" }
@@ -57,7 +59,9 @@ struct TranslateSnapshot: Equatable {
                                         pipActive: e.pipActive, packReady: pair.packState != .needsDownload && pair.packState != .unsupported,
                                         manual: e.manualMode)
         let stage: CaptionStage = e.isTranslating ? .translating : (e.waitingToDisplay || e.translated.isEmpty ? .reading : .showing)
-        let recent = e.history.prefix(5).map {
+        // 3.0.0: during a session, its own lines; otherwise the newest five.
+        let since = phase.isSession ? e.sessionStarted : nil
+        let recent = e.history.prefix(since == nil ? 5 : 30).filter { item in since.map { item.date >= $0 } ?? true }.map {
             RecentLine(id: $0.id, translated: $0.translated, original: $0.original, date: $0.date)
         }
         let gateSource = e.sourceCode != "auto" ? e.sourceCode : (e.detectedLang != "–" ? e.detectedLang : (e.lockedLang ?? ""))
@@ -72,7 +76,8 @@ struct TranslateSnapshot: Equatable {
             pipActive: e.pipActive, sessionStarted: e.sessionStarted,
             modeName: e.activeTranslationSystem.shortName, recentPairs: pair.recent, recent: Array(recent),
             prep: PrepFacts.read(e), manual: e.manualMode, packGate: gate, gateSource: gateSource,
-            gateSourceName: LanguageNames.name(gateSource, in: pair.languages))
+            gateSourceName: LanguageNames.name(gateSource, in: pair.languages),
+            lastSession: LastSessionFacts.read(e.history))
     }
 }
 

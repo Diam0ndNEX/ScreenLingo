@@ -70,7 +70,9 @@ for fn, marker in (("deleteHistory", "func deleteHistory"), ("toggleStar", "func
                    ("importHistory", "func importHistory"), ("undoHistoryDeletion", "func undoHistoryDeletion")):
     assert "flushHistorySave()" in body_of(engine, marker, "\n    }\n"), "E15: " + fn + " must flush the write"
 assert "historyWriter.cancel()" in body_of(engine, "func eraseHistory", "\n    }\n")
-assert "engine.flushHistorySave()" in app, "E15: the app must flush the Library when it goes to the background"
+# 3.0.0: flushLibraryToDisk() = flushHistorySave() and then the wait for the file.
+assert "engine.flushLibraryToDisk()" in app, "E15: the app must flush the Library when it goes to the background"
+assert "flushHistorySave()\n        libraryFile.flush()" in engine and 'forKey: "historyData")' in engine
 assert "noteHistorySave" in engine and "historySaveMs" in read_source("Diagnostics") and "historySaveMs" in read("App/DiagnosticArchive.swift")
 retention = body_of(engine, "    func applyHistoryRetention()", "\n    }\n")
 assert "if kept.count != history.count" in retention, "E15: retention must not write when nothing expired"

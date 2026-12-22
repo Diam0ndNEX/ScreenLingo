@@ -119,8 +119,8 @@ assert "Previous displayed text must not invalidate" in tests
 
 version = read_source("Shared")
 project = (root / "project.yml").read_text()
-assert 'static let version = "2.8.3"' in version
-assert "static let build = 137" in version
-assert project.count('"2.8.3"') == 3 and project.count('"137"') == 3
+assert 'static let version = "3.0.0"' in version
+assert "static let build = 138" in version
+assert project.count('"3.0.0"') == 3 and project.count('"138"') == 3
 
 print("v2.2.0 predictive ownership and all-mode Diagnostics routing contract passed")

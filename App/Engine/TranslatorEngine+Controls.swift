@@ -314,7 +314,7 @@ extension TranslatorEngine {
         let days = int("historyRetentionDays", 0)
         let cutoff = days > 0 ? Date().addingTimeInterval(-Double(days) * 86400) : Date.distantPast
         let retained = HistoryPolicy.trimmed(history.filter { $0.starred || $0.date >= cutoff }, capacity: historyCapacity)
-        if let d = try? JSONEncoder().encode(retained) { ud.set(d, forKey: "historyData") }
+        libraryFile.save(retained)
         diag.noteHistorySave(ms: (ProcessInfo.processInfo.systemUptime - started) * 1000)
     }
 }

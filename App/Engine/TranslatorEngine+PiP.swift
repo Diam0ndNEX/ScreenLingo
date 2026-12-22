@@ -103,7 +103,7 @@ extension TranslatorEngine {
     }
 
     func importHistory(_ data: Data) -> Bool {
-        guard data.count < 5_000_000, let entries = try? JSONDecoder().decode([HistoryItem].self, from: data) else { return false }
+        guard data.count < 40_000_000, let entries = try? JSONDecoder().decode([HistoryItem].self, from: data) else { return false }
         var ids = Set(history.map(\.id))
         var merged = history
         merged += entries.filter { ids.insert($0.id).inserted }
