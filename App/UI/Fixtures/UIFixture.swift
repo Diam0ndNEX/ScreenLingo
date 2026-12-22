@@ -108,6 +108,16 @@ extension UIFixture {
                          ("O capitão conhece um caminho.", "The captain knows a way."),
                          ("Zeus: Confio no Drex e no capitão.", "Zeus: I trust Drex and the captain.")]
             let now = Date()
+            if self == .libraryWords {
+                let words = ["ponte", "floresta", "perigoso", "caminho", "espada", "vingança", "destino", "sombra", "batalha", "traição",
+                             "coragem", "segredo", "inimigo", "aliança", "castelo", "tempestade", "ferida", "promessa", "liberdade", "medo",
+                             "poder", "sangue", "silêncio", "esperança", "fogo", "guerra", "irmão", "mentira", "verdade", "sonho",
+                             "chave", "porta", "noite", "mar", "vento", "pedra", "rainha", "ladrão", "mapa", "tesouro"]
+                return (0..<240).map { i in
+                    HistoryItem(original: "Drex: É a minha \(words[i % 40]) número \(i).", translated: "Drex: It is my line \(i).",
+                                date: now.addingTimeInterval(Double(-i) * 30), sourceLanguage: "pt", targetLanguage: "en")
+                }
+            }
             return (0..<240).map { i in
                 let line = lines[i % lines.count], sitting = i / 40
                 return HistoryItem(original: line.0, translated: line.1, date: now.addingTimeInterval(Double(-(i % 40)) * 9 - Double(sitting) * 80_000),
@@ -128,6 +138,8 @@ extension UIFixture {
                                   detected: "–", packState: .ready, translated: "", original: "", stage: .reading, held: false,
                                   paused: false, pipActive: false, sessionStarted: nil, modeName: "Low Latency",
                                   recentPairs: ["pt>en", "en>de", "ja>en"], recent: recent)
+        s.prep.title = "Ready · language packs installed"
+        s.prep.phase = .ready
         s.lastSession = LastSessionFacts(id: UUID(), count: 148, start: now.addingTimeInterval(-9000), end: now.addingTimeInterval(-7200))
         switch self {
         case .idle: return s

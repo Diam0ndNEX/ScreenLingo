@@ -169,7 +169,7 @@ struct TranslateScreen: View {
 
     /// Preparation status, then (at accessibility text sizes) the compose bar in the page.
     @ViewBuilder private var readinessBlock: some View {
-        if !composing { PrepLine(prep: snap.prep, phase: snap.phase) }
+        if !composing, !snap.prep.title.isEmpty { PrepLine(prep: snap.prep, phase: snap.phase) }
         // 2.2.2: at accessibility text sizes the compose bar sits in the page instead of over it. Pinned at the
         // bottom it, plus the tab bar, covered Start capture and the live caption on small phones.
         if typeSize.isAccessibilitySize {
@@ -240,7 +240,7 @@ struct TranslateScreen: View {
         VStack(spacing: KitSpace.unit) {
             StartButton(live: false, onTap: startTapped, intercept: packQuestion)
                 .modifier(MorphTarget(namespace: reduceMotion ? nil : morph))
-                .background { RippleBackdrop(live: false).frame(width: 260, height: 260) }
+                .background { RippleBackdrop(live: false).frame(width: 220, height: 220) }
             Text("Start capture").font(.title3.weight(.semibold))
             Text("Choose ScreenLingo Capture in the system sheet, then Start Broadcast.")
                 .font(.footnote)
@@ -258,6 +258,7 @@ struct TranslateScreen: View {
             }
             .buttonStyle(.bordered)
             .buttonBorderShape(.capsule)
+            .padding(.top, KitSpace.tight)
         }
         .frame(maxWidth: .infinity)
     }
@@ -370,10 +371,11 @@ struct TranslateScreen: View {
                             elapsed: snap.sessionStarted.map { context.date.timeIntervalSince($0) },
                             mode: snap.modeName, action: { router.present(.status) }, morph: morph)
             }
-            if !typeSize.isAccessibilitySize { WaveformBars(active: snap.phase == .live && snap.stage != .showing) }   // 2.2.2: decoration only; at large text the status line needs the room
+            if !typeSize.isAccessibilitySize, snap.phase == .live { WaveformBars(active: snap.phase == .live && snap.stage != .showing) }   // 2.2.2: decoration only; at large text the status line needs the room
             Spacer(minLength: KitSpace.tight)
             if snap.phase == .live || snap.phase == .paused {
-                StartButton(live: true, size: 52, onTap: {})
+                // 3.0.0: the button's own frame has room for its glow; here only the ring is drawn, so take just that.
+                StartButton(live: true, size: 52, onTap: {}).frame(width: 72, height: 72)
             }
         }
         if case .attention(let reason) = snap.phase { attentionAction(reason) }
@@ -413,7 +415,7 @@ struct TranslateScreen: View {
         switch reason {
         case .captureLost, .timedOut:
             HStack(spacing: KitSpace.row) {
-                StartButton(live: false, size: 56, onTap: startTapped, intercept: packQuestion)
+                StartButton(live: false, size: 56, onTap: startTapped, intercept: packQuestion).frame(width: 76, height: 76)
                 Text(reason.action).font(.headline)
             }
         case .packMissing:
