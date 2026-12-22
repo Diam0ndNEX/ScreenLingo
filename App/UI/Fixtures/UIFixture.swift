@@ -39,6 +39,10 @@ enum UIFixture: String, CaseIterable {
     case runNoTiming = "run-no-timing"
     case runSkipped = "run-skipped"
     case attentionWindowClosed = "attention-window-closed"
+    // 3.0.0
+    case librarySessions = "library-sessions"
+    case libraryWords = "library-words"
+    case libraryTranscript = "library-transcript"
 
     /// The fixture named on the command line, if any.
     static var current: UIFixture? {
@@ -50,7 +54,7 @@ enum UIFixture: String, CaseIterable {
         switch self {
         case .idle, .idlePackMissing, .starting, .liveShort, .liveLong, .paused, .attentionLost, .onboarding, .areaEditor, .composeActive, .kit, .attentionWindowClosed:
             return .translate
-        case .libraryEmpty, .libraryMany:
+        case .libraryEmpty, .libraryMany, .librarySessions, .libraryWords, .libraryTranscript:
             return .library
         case .diagnosticsIdle, .diagnosticsLive, .diagnosticsBad, .runSaved, .runNoTiming, .runSkipped:
             return .diagnostics
@@ -96,6 +100,19 @@ extension UIFixture {
                 return HistoryItem(original: line.0, translated: line.1, date: now.addingTimeInterval(Double(-i) * 1800),
                                    starred: i % 7 == 0, sourceLanguage: "pt", targetLanguage: "en")
             }
+        case .librarySessions, .libraryWords, .libraryTranscript:
+            let lines = [("Drex: Precisamos chegar à ponte antes da noite.", "Drex: We have to reach the bridge before night, Zeus said."),
+                         ("Zeus: A ponte velha caiu ontem.", "Zeus: The old bridge fell yesterday, says Drex."),
+                         ("Então vamos pela floresta.", "Then we go through the forest."),
+                         ("Drex: A floresta é perigosa para o Zeus.", "Drex: The forest is dangerous for Zeus."),
+                         ("O capitão conhece um caminho.", "The captain knows a way."),
+                         ("Zeus: Confio no Drex e no capitão.", "Zeus: I trust Drex and the captain.")]
+            let now = Date()
+            return (0..<240).map { i in
+                let line = lines[i % lines.count], sitting = i / 40
+                return HistoryItem(original: line.0, translated: line.1, date: now.addingTimeInterval(Double(-(i % 40)) * 9 - Double(sitting) * 80_000),
+                                   starred: i % 11 == 0, sourceLanguage: "pt", targetLanguage: "en")
+            }
         default: return nil
         }
     }
@@ -111,6 +128,7 @@ extension UIFixture {
                                   detected: "–", packState: .ready, translated: "", original: "", stage: .reading, held: false,
                                   paused: false, pipActive: false, sessionStarted: nil, modeName: "Low Latency",
                                   recentPairs: ["pt>en", "en>de", "ja>en"], recent: recent)
+        s.lastSession = LastSessionFacts(id: UUID(), count: 148, start: now.addingTimeInterval(-9000), end: now.addingTimeInterval(-7200))
         switch self {
         case .idle: return s
         case .idlePackMissing:

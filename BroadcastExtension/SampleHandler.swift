@@ -458,7 +458,13 @@ class SampleHandler: RPBroadcastSampleHandler {
         }
         // 2.8.0 (ownWindowCapture): text inside ScreenLingo's own window is never read.
         lines = ownWindowFiltered(lines, cfg) // 2.8.1: the 2.8.0 filter, now shared with the quick read
-        if let zoneScan, !zoneScan.narrow { _ = applyCaptionZone(&lines, zoneScan) } // 3.0.0: learns, drops background
+        if let zoneScan, !zoneScan.narrow, !lines.isEmpty { // 3.0.0: learns, drops background
+            _ = applyCaptionZone(&lines, zoneScan)
+            // Only background is left (a logo): for the subtitle this is an empty read, so it can be cleared in time.
+            if lines.isEmpty { emptyReads.primaryEmpty(); totalEmptyOCRPasses += 1 }
+        } else if let zoneScan, !zoneScan.narrow {
+            _ = applyCaptionZone(&lines, zoneScan)
+        }
         // A successful contrast retry is a successful read too. Otherwise the
         // old empty streak could clear the caption after just one later miss.
         let lineBounds = lines.map { (center: $0.y, height: $0.h, confidence: $0.confidence ?? 0) }

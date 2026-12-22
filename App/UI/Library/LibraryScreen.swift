@@ -67,7 +67,17 @@ struct LibraryScreen: View {
         Group {
             if sizeClass == .regular { splitLayout } else { stackLayout }
         }
-        .onAppear { takeFocus(); takeSession(); takeWords() }
+        .onAppear {
+            takeFocus(); takeSession(); takeWords()
+            #if SCREENLINGO_FIXTURES
+            switch UIFixture.current {
+            case .librarySessions: segment = .sessions
+            case .libraryWords: segment = .words
+            case .libraryTranscript: router.librarySession = history.first?.id
+            default: break
+            }
+            #endif
+        }
         .onChange(of: router.libraryWords) { _, _ in takeWords() }
         .onChange(of: router.libraryFocus) { _, _ in takeFocus() }
         .onChange(of: router.librarySession) { _, _ in takeSession() }

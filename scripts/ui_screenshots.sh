@@ -11,7 +11,8 @@ BUNDLE=com.diam0ndnex.screenlingo
 FIXTURES=(idle idle-pack-missing starting live-short live-long paused attention-lost
           library-empty library-many diagnostics-idle diagnostics-live diagnostics-bad
           settings-root settings-caption settings-interface languages-sheet onboarding area-editor compose-active kit
-          run-saved run-no-timing run-skipped attention-window-closed)
+          run-saved run-no-timing run-skipped attention-window-closed
+          library-sessions library-words library-transcript)
 rm -rf "$OUT"
 mkdir -p "$OUT"
 printf '%s\n' "${FIXTURES[@]}" > "$OUT/fixtures.txt"
