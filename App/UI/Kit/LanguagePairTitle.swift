@@ -26,6 +26,7 @@ struct LanguagePairTitle: View {
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .firstTextBaseline, spacing: KitSpace.tight) { words }.font(.largeTitle.bold())
                 HStack(alignment: .firstTextBaseline, spacing: KitSpace.tight) { words }.font(.title.bold())
+                HStack(alignment: .firstTextBaseline, spacing: KitSpace.unit) { words }.font(.title2.bold())   // 3.0.0: inside the stage card on small phones
                 VStack(alignment: .leading, spacing: 2) { words }.font(.largeTitle.bold())
             }
             .foregroundStyle(.primary)
