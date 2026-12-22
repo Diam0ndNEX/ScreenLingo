@@ -632,7 +632,7 @@ final class Harness {
                      ModelLengthBucket.bucket(characters: 81) == .to160 && ModelLengthBucket.bucket(characters: 161) == .over160)
         precondition(ModelLengthBucket.to40.metric == "modelLen21to40Ms" && V250Names.metrics.contains("modelLen161PlusMs"))
         precondition(V250Names.extraReadCounters.count == 8 && V250Names.extraReadLabels.count == 8 &&
-                     ExtraReadCause.other.rawValue == 7 && V250Names.counters.count == 15)
+                     ExtraReadCause.other.rawValue == 7 && V250Names.counters.count == 19) // 3.0.0: 4 zone and reading names
 
         // Item E: the trusted caption band.
         func bandLine(_ center: Double, _ height: Double = 0.05, _ confidence: Double = 0.95) -> (center: Double, height: Double, confidence: Double) {
