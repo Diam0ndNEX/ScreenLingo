@@ -2,6 +2,7 @@ name: Build ScreenLingo IPA
 on:
   push:
     branches: [main, "claude/**"]
+    paths-ignore: ["**.md", "docs/**"] # a docs-only push builds nothing
   workflow_dispatch:
     inputs:
       interface_preview:
@@ -9,9 +10,14 @@ on:
         required: false
         type: boolean
         default: false
+      release:
+        description: "On main: publish a release and update FlareStore"
+        required: false
+        type: boolean
+        default: true
 concurrency:
   group: screenlingo-ipa-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }} # never stop a publish half way
 permissions:
   contents: read
 jobs:
@@ -56,10 +62,44 @@ jobs:
         run: python3 scripts/test_ui_layout_rules.py
       - name: Structure docs are current (sizes table, reviewed-for version, spec file)
         run: python3 scripts/test_structure_docs.py
+      - name: FlareStore source and release wiring
+        run: python3 scripts/test_release_source.py
       - name: Settings search index is current
         run: python3 scripts/make_settings_index.py --check
 
+  # A successful branch run of exactly this code (docs and workflows aside) is released as it is, without a Mac.
+  reuse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      run: ${{ steps.find.outputs.run }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Look for a finished build of this code
+        id: find
+        if: github.ref == 'refs/heads/main' && !inputs.interface_preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+          R: ${{ github.repository }}
+        run: |
+          gh api "repos/$R/actions/artifacts?name=ScreenLingo-ipa&per_page=20" \
+            -q '.artifacts[]|select(.expired==false)|(.workflow_run.id|tostring)+" "+.workflow_run.head_sha' > /tmp/builds || true
+          while read -r id sha; do
+            [ "$(gh api "repos/$R/actions/runs/$id" -q '.conclusion+" "+.path')" = "success .github/workflows/build.yml" ] || continue
+            git fetch -q --depth 1 origin "$sha" || continue
+            if git diff --quiet "$sha" HEAD -- . ':!docs' ':!.github' ':!*.md'; then
+              echo "run=$id" >> "$GITHUB_OUTPUT"
+              echo "Same code as run $id: not built again" | tee -a "$GITHUB_STEP_SUMMARY"
+              break
+            fi
+          done < /tmp/builds
+
   checks:
+    needs: reuse
+    if: needs.reuse.outputs.run == ''
     runs-on: macos-latest
     timeout-minutes: 12
     steps:
@@ -107,6 +147,8 @@ jobs:
         run: bash scripts/test_test_runs.sh
 
   build:
+    needs: reuse
+    if: needs.reuse.outputs.run == ''
     runs-on: macos-latest
     timeout-minutes: 20
     steps:
@@ -131,7 +173,16 @@ jobs:
           set -euo pipefail
           xcodebuild -project ScreenLingo.xcodeproj -scheme ScreenLingo \
             -configuration Release -sdk iphoneos -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build 2>&1 | tee build.log
+      - name: Show the first errors on the summary page
+        if: failure()
+        run: |
+          {
+            echo "### Build errors (copy these into the chat)"
+            echo '```'
+            grep -E "error:" build.log | sort -u | head -20 || tail -30 build.log
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Verify app and extension metadata
         run: |
           python3 - <<'PY'
@@ -173,3 +224,29 @@ jobs:
           path: interface-preview
           if-no-files-found: error
           retention-days: 90
+
+  release:
+    needs: [python-checks, reuse, checks, build]
+    # checks and build are skipped when a finished build is reused, so always() and explicit results are needed.
+    if: >-
+      always() && github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.release)
+      && needs.python-checks.result == 'success' && needs.reuse.result == 'success'
+      && (needs.reuse.outputs.run != '' || (needs.checks.result == 'success' && needs.build.result == 'success'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: ScreenLingo-ipa
+          run-id: ${{ needs.reuse.outputs.run || github.run_id }}
+          github-token: ${{ github.token }}
+      - name: Release and FlareStore source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pip install pillow
+          bash scripts/publish_release.sh
