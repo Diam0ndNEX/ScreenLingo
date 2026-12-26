@@ -28,10 +28,10 @@ memory = read_source("TranslationMemoryStore")
 from sources import ci_text
 workflow = ci_text()
 
-assert 'static let version = "3.0.0"' in shared
-assert "static let build = 138" in shared
-assert project.count('"3.0.0"') == 3
-assert project.count('"138"') == 3
+assert 'static let version = "3.0.1"' in shared
+assert "static let build = 139" in shared
+assert project.count('"3.0.1"') == 3
+assert project.count('"139"') == 3
 
 assert "SCREENLINGO_REFERENCE_CAPTURE_CADENCE" in capture
 assert "SubtitleAcquisitionPolicy.allowsEarlyVisualWake" in capture

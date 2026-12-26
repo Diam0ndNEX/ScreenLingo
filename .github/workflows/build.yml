@@ -3,10 +3,11 @@ name: Build ScreenLingo IPA
 on:
   push:
     branches: [main, "claude/**"]
+    paths-ignore: ["**.md", "docs/**"] # a docs-only push builds nothing
   workflow_dispatch:
 concurrency:
   group: screenlingo-ipa-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }} # never stop a publish half way
 permissions:
   contents: read
 jobs:
@@ -46,12 +47,12 @@ jobs:
           retention-days: 90
           compression-level: 0
 
-  # main only, after everything is green: a release with the plain .ipa, so the phone downloads it without a zip.
+  # main only, after everything is green: a release with the plain .ipa, then the FlareStore source.
   release:
     if: github.ref == 'refs/heads/main'
     needs: [python-checks, checks, build]
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     permissions:
       contents: write
     steps:
@@ -59,16 +60,9 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: ScreenLingo-ipa
-      - name: Publish the release
+      - name: Release and FlareStore source
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          version=$(sed -n 's/.*static let version = "\([^"]*\)".*/\1/p' Shared/Shared.swift | head -1)
-          build=$(sed -n 's/.*static let build = \([0-9]*\).*/\1/p' Shared/Shared.swift | head -1)
-          tag="v$version-b$build"
-          if gh release view "$tag" >/dev/null 2>&1; then
-            gh release upload "$tag" ScreenLingo.ipa --clobber
-          else
-            gh release create "$tag" ScreenLingo.ipa --target "$GITHUB_SHA" --title "ScreenLingo $version ($build)" \
-              --notes "Unsigned IPA for TrollStore. What changed: docs/v$version-specification.md"
-          fi
+          pip install pillow
+          bash scripts/publish_release.sh

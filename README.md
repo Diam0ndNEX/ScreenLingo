@@ -2,7 +2,7 @@
 
 Live screen translation for iPhone and iPad. ScreenLingo reads the text on your screen (subtitles in YouTube, Netflix, games or any app), translates it on the device with Apple's Translation framework, and shows the translation in a floating Picture-in-Picture window over the other app.
 
-Current version: **3.0.0 (build 138)**. Changes per version: the changelog in `Shared/Shared.swift`.
+Current version: **3.0.1 (build 139)**. Changes per version: the changelog in `Shared/Shared.swift`.
 
 ## How it works
 1. Start capture in the app. A screen broadcast (ReplayKit extension) sends frames to the app.
@@ -21,6 +21,9 @@ Everything you translate is kept on the device: single lines, whole **sessions**
 1. Open the **Actions** tab, choose the newest green **build** run on `main`.
 2. Download the `ScreenLingo-ipa` artifact and unzip it.
 3. Install `ScreenLingo.ipa` with TrollStore (the IPA is unsigned).
+
+Or add this source in FlareStore (updates appear there after every build on `main`):
+`https://raw.githubusercontent.com/Diam0ndNEX/ScreenLingo/source/source.json`
 
 Needs iOS 18 or later; Low Latency needs iOS 26.4. Language packs are downloaded in the app under Languages.
 
