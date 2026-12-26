@@ -1,0 +1,42 @@
+{
+  "name": "ScreenLingo",
+  "identifier": "com.diam0ndnex.screenlingo.source",
+  "subtitle": "Builds of ScreenLingo",
+  "sourceURL": "https://raw.githubusercontent.com/Diam0ndNEX/ScreenLingo/source/source.json",
+  "iconURL": "https://raw.githubusercontent.com/Diam0ndNEX/ScreenLingo/source/icon.png",
+  "website": "https://github.com/Diam0ndNEX/ScreenLingo",
+  "tintColor": "#4F6BED",
+  "apps": [
+    {
+      "name": "ScreenLingo",
+      "bundleIdentifier": "com.diam0ndnex.screenlingo",
+      "developerName": "Diam0ndNEX",
+      "subtitle": "Live screen translation",
+      "localizedDescription": "Translates subtitles and other text on screen while you watch.",
+      "iconURL": "https://raw.githubusercontent.com/Diam0ndNEX/ScreenLingo/source/icon.png",
+      "tintColor": "#4F6BED",
+      "category": "utilities",
+      "version": "3.0.1",
+      "versionDate": "2026-12-26T14:49:39Z",
+      "versionDescription": "Build 139: Every build on main is now published as a GitHub release and in a FlareStore source, so updates can be installed from FlareStore. The app itself is unchanged from 3.0.0. Nothing was compiled or run before the GitHub Actions build.",
+      "downloadURL": "https://github.com/Diam0ndNEX/ScreenLingo/releases/download/v3.0.1-b139/ScreenLingo.ipa",
+      "size": 4651200,
+      "versions": [
+        {
+          "version": "3.0.1",
+          "buildVersion": "139",
+          "date": "2026-12-26T14:49:39Z",
+          "localizedDescription": "Build 139: Every build on main is now published as a GitHub release and in a FlareStore source, so updates can be installed from FlareStore. The app itself is unchanged from 3.0.0. Nothing was compiled or run before the GitHub Actions build.",
+          "downloadURL": "https://github.com/Diam0ndNEX/ScreenLingo/releases/download/v3.0.1-b139/ScreenLingo.ipa",
+          "size": 4651200,
+          "minOSVersion": "18.0"
+        }
+      ],
+      "appPermissions": {
+        "entitlements": [],
+        "privacy": {}
+      }
+    }
+  ],
+  "news": []
+}
